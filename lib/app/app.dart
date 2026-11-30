@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_theme.dart';
 import '../features/browser/presentation/browser_page.dart';
 
 class SniffingBrowserApp extends ConsumerStatefulWidget {
@@ -36,24 +37,10 @@ class _SniffingBrowserAppState extends ConsumerState<SniffingBrowserApp> {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(Brightness.light),
-      darkTheme: _buildTheme(Brightness.dark),
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ThemeMode.system,
       home: const BrowserPage(),
-    );
-  }
-
-  ThemeData _buildTheme(Brightness brightness) {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: const Color(0xFF2F6FED),
-        brightness: brightness,
-      ),
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      snackBarTheme: const SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-      ),
     );
   }
 }

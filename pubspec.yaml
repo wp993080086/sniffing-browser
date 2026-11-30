@@ -44,6 +44,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # 设计稿图标（Lucide 风格，来源 design/standard.html 的 sprite）
+  assets:
+    - assets/icons/
+
 # ---------------------------------------------------------------------------
 # 鸿蒙构建时，把上面的 flutter_inappwebview 替换为下面这段：
 #
