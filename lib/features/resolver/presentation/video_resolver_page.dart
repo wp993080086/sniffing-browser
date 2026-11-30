@@ -9,7 +9,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../../core/utils/hash_util.dart';
+import '../../browser/presentation/design_icon.dart';
 import '../../downloader/data/download_queue.dart';
 import '../../sniffer/domain/media_item.dart';
 import '../../sniffer/domain/media_type.dart';
@@ -66,7 +69,9 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
   void initState() {
     super.initState();
     // 大部分人是从抖音复制完链接直接切过来的，进来就先看一眼剪贴板。
-    WidgetsBinding.instance.addPostFrameCallback((_) => _readClipboard(silent: true));
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _readClipboard(silent: true),
+    );
   }
 
   @override
@@ -126,8 +131,10 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
     _timeout = Timer(_totalTimeout, () {
       if (!mounted || _stage != _Stage.loading) return;
-      _fail('等了 ${_totalTimeout.inSeconds} 秒还没拿到视频地址。'
-          '可能是链接失效、视频被删，或者页面要求登录 —— 可以点「重新解析」再试。');
+      _fail(
+        '等了 ${_totalTimeout.inSeconds} 秒还没拿到视频地址。'
+        '可能是链接失效、视频被删，或者页面要求登录 —— 可以点「重新解析」再试。',
+      );
     });
 
     final String? id = DouyinHook.awemeId(url);
@@ -173,7 +180,10 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
         setState(() => _stage = _Stage.done);
       });
     }
-    logInfo('Resolver', '解析命中: ${video.displayName}（共 ${_batch.videos.length} 条）');
+    logInfo(
+      'Resolver',
+      '解析命中: ${video.displayName}（共 ${_batch.videos.length} 条）',
+    );
   }
 
   void _fail(String message) {
@@ -255,7 +265,6 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool busy = _stage == _Stage.loading;
 
     return Scaffold(
@@ -271,53 +280,15 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
       ),
       body: Column(
         children: <Widget>[
+          // 稿子 .parse-row：粘贴框在上、解析按钮独占整行在下
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    focusNode: _focus,
-                    minLines: 1,
-                    maxLines: 3,
-                    autocorrect: false,
-                    keyboardType: TextInputType.url,
-                    style: const TextStyle(fontSize: 13),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: '粘贴抖音分享链接或整段文案',
-                      hintStyle: TextStyle(
-                        fontSize: 13,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      border: const OutlineInputBorder(),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 12,
-                      ),
-                      suffixIcon: IconButton(
-                        tooltip: '从剪贴板粘贴',
-                        icon: const Icon(Icons.content_paste, size: 17),
-                        onPressed: () => _readClipboard(),
-                      ),
-                    ),
-                    onSubmitted: (_) => busy ? null : _start(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: FilledButton(
-                    onPressed: busy ? null : _start,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                    ),
-                    child: const Text('解析', style: TextStyle(fontSize: 13)),
-                  ),
-                ),
+                _PasteBox(controller: _input, focusNode: _focus),
+                const SizedBox(height: 8),
+                _DesignButton.primary('解析', onPressed: busy ? null : _start),
               ],
             ),
           ),
@@ -342,24 +313,36 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   Widget _idleView() {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // 稿子 .empty：film 大图标 + 标题 + 两行说明
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 36),
+        padding: const EdgeInsets.symmetric(horizontal: 40),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.movie_filter_outlined, size: 40, color: scheme.primary),
-            const SizedBox(height: 14),
-            const Text('把抖音链接粘到上面', style: TextStyle(fontSize: 14)),
+            DesignIcon(
+              'film',
+              size: 52,
+              color: isDark ? scheme.primary : AppColors.brand5,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '把抖音链接粘到上面',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: isDark ? scheme.onSurface : AppColors.text1,
+              ),
+            ),
             const SizedBox(height: 8),
             Text(
-              '在抖音里点「分享 → 复制链接」，整段文案直接粘进来也行。\n'
-              '解析用的是页面自己的接口响应，不需要额外的账号或 key。',
+              '在抖音里点「分享 → 复制链接」，\n整段文案直接粘进来也行。',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
-                height: 1.6,
-                color: scheme.onSurfaceVariant,
+                height: 1.7,
+                color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
               ),
             ),
           ],
@@ -370,28 +353,44 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   Widget _loadingView() {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: <Widget>[
-        // 状态条和 WebView 上下排，不叠放：Android 的 platform view 会盖在
-        // Flutter 图层上面，Stack 里那些提示文字会被页面整个遮掉。
+        // 稿子 .parsing-tip：品牌浅底状态条。状态条和 WebView 上下排，不叠放：
+        // Android 的 platform view 会盖在 Flutter 图层上面，Stack 里那些提示
+        // 文字会被页面整个遮掉。
         Container(
           width: double.infinity,
-          color: scheme.surfaceContainerHighest,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? scheme.primaryContainer : AppColors.brand1,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isDark
+                  ? scheme.primary.withValues(alpha: 0.3)
+                  : AppColors.brand2,
+            ),
+          ),
           child: Row(
             children: <Widget>[
-              const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: isDark ? scheme.primary : AppColors.brand5,
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '正在解析…页面卡住时可以手动点一下播放',
                   style: TextStyle(
                     fontSize: 12,
-                    color: scheme.onSurfaceVariant,
+                    color: isDark
+                        ? scheme.onPrimaryContainer
+                        : AppColors.brand8,
                   ),
                 ),
               ),
@@ -429,7 +428,10 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
             },
             // 站点会往 App 里跳（snssdk1128:// 之类），拦掉，否则整页变成错误页。
             shouldOverrideUrlLoading:
-                (InAppWebViewController controller, NavigationAction action) async {
+                (
+                  InAppWebViewController controller,
+                  NavigationAction action,
+                ) async {
                   final String scheme =
                       action.request.url?.scheme.toLowerCase() ?? '';
                   if (scheme != 'http' && scheme != 'https') {
@@ -455,13 +457,14 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   Widget _failedView() {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.error_outline, size: 34, color: scheme.error),
+            DesignIcon('alert', size: 34, color: scheme.error),
             const SizedBox(height: 12),
             Text(
               _error,
@@ -469,14 +472,11 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
               style: TextStyle(
                 fontSize: 12,
                 height: 1.6,
-                color: scheme.onSurfaceVariant,
+                color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
               ),
             ),
             const SizedBox(height: 16),
-            OutlinedButton(
-              onPressed: _start,
-              child: const Text('重试', style: TextStyle(fontSize: 13)),
-            ),
+            _DesignButton.outline('重新解析', onPressed: _start),
           ],
         ),
       ),
@@ -492,96 +492,61 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
   }
 
   Widget _singleResultView(ResolvedVideo video) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: <Widget>[
-        if (video.cover.isNotEmpty)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.network(
-              video.cover,
-              height: 200,
-              width: double.infinity,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
+        // 稿子 .result-card：缩略块 + 标题/元信息 + 整行描边下载按钮
+        _ResultCard(video: video, actionLabel: '下载视频', onAction: _download),
+        Center(
+          child: TextButton(
+            onPressed: _reset,
+            child: const Text('换个链接', style: TextStyle(fontSize: 13)),
           ),
-        const SizedBox(height: 14),
-        Text(
-          video.displayName,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.45,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        if (video.subtitle.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 6),
-          Text(
-            video.subtitle,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-          ),
-        ],
-        const SizedBox(height: 18),
-        FilledButton.icon(
-          onPressed: _download,
-          icon: const Icon(Icons.download, size: 18),
-          label: const Text('加入下载队列', style: TextStyle(fontSize: 13)),
-          style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
-        ),
-        const SizedBox(height: 4),
-        TextButton(
-          onPressed: _reset,
-          child: const Text('换个链接', style: TextStyle(fontSize: 13)),
         ),
       ],
     );
   }
 
   Widget _multiResultView(List<ResolvedVideo> videos) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final int selected = _batch.selected.length;
     return Column(
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            Checkbox(
-              value: _batch.isSelectedAll,
-              // 全选实际上不切状态，只把勾选/取消交给每一行处理。
-              onChanged: (bool? value) =>
-                  setState(() => _batch.selectAll(value ?? false)),
-            ),
-            Text(
-              '全选 · 已选 $selected / ${videos.length}',
-              style: const TextStyle(fontSize: 13),
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Row(
+            children: <Widget>[
+              Checkbox(
+                value: _batch.isSelectedAll,
+                // 全选实际上不切状态，只把勾选/取消交给每一行处理。
+                onChanged: (bool? value) =>
+                    setState(() => _batch.selectAll(value ?? false)),
+              ),
+              Text(
+                '全选 · 已选 $selected / ${videos.length}',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ],
+          ),
         ),
         Expanded(
           child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             itemCount: videos.length,
             separatorBuilder: (BuildContext context, int index) =>
-                const Divider(height: 1),
+                const SizedBox(height: 10),
             itemBuilder: (BuildContext context, int index) {
               final ResolvedVideo video = videos[index];
-              return CheckboxListTile(
-                value: _batch.isSelected(video),
-                onChanged: (_) => setState(() => _batch.toggle(video)),
-                title: Text(
-                  video.displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 13),
+              return PressableScale(
+                scale: 0.985,
+                onTap: () => setState(() => _batch.toggle(video)),
+                child: _ResultCard(
+                  video: video,
+                  actionLabel: '',
+                  leading: Checkbox(
+                    value: _batch.isSelected(video),
+                    onChanged: (_) => setState(() => _batch.toggle(video)),
+                  ),
                 ),
-                subtitle: video.subtitle.isEmpty
-                    ? null
-                    : Text(
-                        video.subtitle,
-                        style: TextStyle(fontSize: 11, color: scheme.outline),
-                      ),
               );
             },
           ),
@@ -590,23 +555,462 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
           child: Column(
             children: <Widget>[
-              FilledButton.icon(
+              _DesignButton.primary(
+                icon: 'download',
+                selected > 0 ? '下载选中的 $selected 个' : '请先选择视频',
                 onPressed: selected > 0 ? _download : null,
-                icon: const Icon(Icons.download, size: 18),
-                label: Text(
-                  selected > 0 ? '下载选中的 $selected 个' : '请先选择视频',
-                  style: const TextStyle(fontSize: 13),
-                ),
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
               ),
-              TextButton(
-                onPressed: _reset,
-                child: const Text('换个链接', style: TextStyle(fontSize: 13)),
+              Center(
+                child: TextButton(
+                  onPressed: _reset,
+                  child: const Text('换个链接', style: TextStyle(fontSize: 13)),
+                ),
               ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 稿子 `.paste-box`：72px 高的多行输入框，聚焦时品牌描边加柔光；
+/// 有内容时右下角浮一个 `.clear-fab` 清空钮（28×28 白圆钮，按下缩放）。
+class _PasteBox extends StatelessWidget {
+  const _PasteBox({required this.controller, required this.focusNode});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color hint = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    return Focus(
+      child: Builder(
+        builder: (BuildContext context) {
+          final bool focused = Focus.of(context).hasFocus;
+          return Stack(
+            children: <Widget>[
+              Container(
+                height: 72,
+                padding: const EdgeInsets.fromLTRB(12, 10, 46, 10),
+                decoration: BoxDecoration(
+                  color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: focused
+                        ? (isDark ? scheme.primary : AppColors.brand5)
+                        : (isDark ? scheme.outline : AppColors.border),
+                  ),
+                  boxShadow: focused
+                      ? const <BoxShadow>[
+                          // 稿子 focus 态：0 0 0 3px rgba(117,121,255,.15)
+                          BoxShadow(
+                            color: Color(0x267579FF),
+                            blurRadius: 0,
+                            spreadRadius: 3,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  expands: true,
+                  maxLines: null,
+                  autocorrect: false,
+                  keyboardType: TextInputType.url,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.6,
+                    color: isDark ? scheme.onSurface : AppColors.text1,
+                  ),
+                  decoration: InputDecoration(
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    hintText: '粘贴抖音分享链接或整段文案',
+                    hintStyle: TextStyle(fontSize: 13, color: hint),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (BuildContext context, TextEditingValue value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return Align(
+                      alignment: Alignment.bottomRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 10, bottom: 10),
+                        child: PressableScale(
+                          scale: 0.85,
+                          onTap: controller.clear,
+                          pressedColor: isDark
+                              ? scheme.surfaceContainerHighest
+                              : AppColors.fill2,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: isDark ? scheme.surface : Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: const Color(0x0F1F233A),
+                              ),
+                              boxShadow: const <BoxShadow>[
+                                // 稿子：0 2px 8px rgba(31,35,58,.16)
+                                BoxShadow(
+                                  color: Color(0x291F233A),
+                                  offset: Offset(0, 2),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: DesignIcon(
+                                'close',
+                                size: 14,
+                                color: isDark
+                                    ? scheme.onSurfaceVariant
+                                    : AppColors.text2,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// 稿子 `.btn`：主按钮（品牌渐变底 + zap 图标）与描边按钮（.btn-outline）。
+/// 按压态对应 `:active { transform:scale(.96) }`，无水波纹。
+class _DesignButton extends StatelessWidget {
+  const _DesignButton(
+    this.label, {
+    required this.onPressed,
+    required this.outline,
+    this.icon = '',
+    this.height = 44,
+    this.fontSize = 14,
+  });
+
+  factory _DesignButton.primary(
+    String label, {
+    VoidCallback? onPressed,
+    String icon = 'zap',
+  }) {
+    return _DesignButton(
+      label,
+      onPressed: onPressed,
+      outline: false,
+      icon: icon,
+    );
+  }
+
+  factory _DesignButton.outline(
+    String label, {
+    VoidCallback? onPressed,
+    String icon = 'download',
+    double height = 40,
+    double fontSize = 13,
+  }) {
+    return _DesignButton(
+      label,
+      onPressed: onPressed,
+      outline: true,
+      icon: icon,
+      height: height,
+      fontSize: fontSize,
+    );
+  }
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool outline;
+  final String icon;
+  final double height;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color content = outline
+        ? (isDark ? scheme.primary : AppColors.brand6)
+        : Colors.white;
+
+    final Widget button = PressableScale(
+      scale: 0.96,
+      onTap: onPressed,
+      pressedColor: outline
+          ? (isDark ? scheme.surfaceContainerHighest : AppColors.brand1)
+          : null,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(
+          color: outline
+              ? (isDark ? scheme.surfaceContainerHighest : Colors.white)
+              : null,
+          gradient: outline
+              ? null
+              : const LinearGradient(
+                  // 稿子 --gradient-brand：to top，accent 在下、brand 在上
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: <Color>[AppColors.accent5, AppColors.brand5],
+                ),
+          borderRadius: BorderRadius.circular(12),
+          border: outline
+              ? Border.all(
+                  width: 1.5,
+                  color: isDark
+                      ? scheme.primary.withValues(alpha: 0.5)
+                      : AppColors.brand4,
+                )
+              : null,
+          boxShadow: outline
+              ? null
+              : const <BoxShadow>[
+                  // 稿子 --shadow-brand: 0 6px 18px rgba(132,101,255,.38)
+                  BoxShadow(
+                    color: Color(0x618465FF),
+                    offset: Offset(0, 6),
+                    blurRadius: 18,
+                  ),
+                ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            if (icon.isNotEmpty) ...<Widget>[
+              DesignIcon(icon, size: 18, color: content),
+              const SizedBox(width: 7),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w600,
+                color: content,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    // 禁用态：稿子没有定义，这里压透明度示意
+    if (onPressed == null) return Opacity(opacity: 0.45, child: button);
+    return button;
+  }
+}
+
+/// 稿子 `.result-card`：缩略块 + 标题/元信息 + 下载按钮。
+/// 多选时 [leading] 放勾选框、[actionLabel] 传空串隐藏按钮行。
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({
+    required this.video,
+    required this.actionLabel,
+    this.onAction,
+    this.leading,
+  });
+
+  final ResolvedVideo video;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? scheme.outlineVariant : AppColors.border,
+        ),
+        boxShadow: isDark
+            ? null
+            : const <BoxShadow>[
+                // 稿子 --shadow-1: 0 1px 4px rgba(31,35,58,.06)
+                BoxShadow(
+                  color: Color(0x0F1F233A),
+                  offset: Offset(0, 1),
+                  blurRadius: 4,
+                ),
+              ],
+      ),
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              spacing: 12,
+              children: <Widget>[
+                ?leading,
+                _Thumb(video),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        video.displayName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                          color: isDark ? scheme.onSurface : AppColors.text1,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Row(
+                        spacing: 8,
+                        children: <Widget>[
+                          _Tag('无水印'),
+                          if (video.sizeLabel.isNotEmpty)
+                            Text(
+                              video.sizeLabel,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark
+                                    ? scheme.onSurfaceVariant
+                                    : AppColors.text3,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actionLabel.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: _DesignButton.outline(actionLabel, onPressed: onAction),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 稿子 `.rc-thumb`：108×64 圆角块，有封面用封面图，没有就品牌渐变 + film
+/// 图标；右下角 `.dur` 时长角标。
+class _Thumb extends StatelessWidget {
+  const _Thumb(this.video);
+
+  final ResolvedVideo video;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Widget placeholder = Container(
+      decoration: BoxDecoration(
+        gradient: isDark
+            ? null
+            : const LinearGradient(
+                begin: Alignment.bottomCenter,
+                end: Alignment.topCenter,
+                colors: <Color>[AppColors.accent5, AppColors.brand5],
+              ),
+        color: isDark ? scheme.primary : null,
+      ),
+      child: Center(child: DesignIcon('film', size: 26, color: Colors.white)),
+    );
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 108,
+        height: 64,
+        child: Stack(
+          children: <Widget>[
+            if (video.cover.isNotEmpty)
+              Image.network(
+                video.cover,
+                width: 108,
+                height: 64,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => placeholder,
+              )
+            else
+              placeholder,
+            if (video.durationLabel.isNotEmpty)
+              Positioned(
+                right: 5,
+                bottom: 5,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 1,
+                  ),
+                  decoration: const BoxDecoration(
+                    // 稿子 .dur 底：rgba(23,24,43,.65)
+                    color: Color(0xA617182B),
+                    borderRadius: BorderRadius.all(Radius.circular(999)),
+                  ),
+                  child: Text(
+                    video.durationLabel,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 稿子 `.tag.brand`：10px 品牌浅底小标签。
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.primaryContainer : AppColors.brand1,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+          color: isDark ? scheme.onPrimaryContainer : AppColors.brand6,
+        ),
+      ),
     );
   }
 }
