@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../../diagnostics/presentation/diagnostics_page.dart';
@@ -63,9 +64,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     return Scaffold(
       appBar: const AppAppBar(titleText: '设置'),
+      // 视口不随键盘压缩（压缩时 Scaffold 会给 body 移除 viewInsets，
+      // 跟随逻辑就拿不到键盘高度了）；键盘高度由列表末尾的
+      // _BottomInsetSpacer 补——订阅收在那个小组件里，inset 每帧变化
+      // 只重建它，整页重建一次就要掉一串帧。
+      resizeToAvoidBottomInset: false,
       body: ListView(
-        // 稿子 .page-body.pad，底部留 40
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         children: <Widget>[
           const _SectionLabel('网络'),
           _Group(
@@ -137,6 +142,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
+          const _SectionLabel('代理'),
+          _ProxyCard(controller: _proxyController, onSave: _saveProxy),
+          if (envProxy.isNotEmpty) _Hint('环境变量里读到 $envProxy，留空时用它。'),
+          const SizedBox(height: 20),
           const _SectionLabel('存储'),
           _Group(
             rows: <_SettingRow>[
@@ -153,10 +162,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const _SectionLabel('代理'),
-          _ProxyCard(controller: _proxyController, onSave: _saveProxy),
-          if (envProxy.isNotEmpty) _Hint('环境变量里读到 $envProxy，留空时用它。'),
-          const SizedBox(height: 20),
           const _SectionLabel('排查'),
           _Group(
             rows: <_SettingRow>[
@@ -172,6 +177,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ],
           ),
+          // 列表末尾：常规留白 + 键盘高度（键盘弹出时代理卡要能滚上来）
+          const _BottomInsetSpacer(),
         ],
       ),
     );
@@ -189,13 +196,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final AfterDownload? picked = await showDialog<AfterDownload>(
       context: context,
       // 稿子 .dlg-mask：rgba(23,24,43,.5)
-      barrierColor: const Color(0x8017182B),
+      barrierColor: dlgMaskColor,
       builder: (BuildContext context) => _AfterDownloadDialog(
         current: settings.afterDownload,
         options: options,
       ),
     );
     if (picked != null) await settings.setAfterDownload(picked);
+  }
+}
+
+/// 列表末尾的键盘高度填充：常规留白 40px + 当前键盘高度。
+/// inset 订阅收在这个 6 行的小组件里——键盘动画期间每帧只重建它，
+/// 不拖累整页（整页重建一次就要掉一串帧）。
+class _BottomInsetSpacer extends StatelessWidget {
+  const _BottomInsetSpacer();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(height: 40 + MediaQuery.viewInsetsOf(context).bottom);
   }
 }
 
@@ -707,23 +726,24 @@ class _ProxyCard extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Focus(
-      onFocusChange: (bool focused) {
-        if (!focused) return;
-        // 卡片贴近页面底部：等键盘 inset 生效后再滚到视口中部，
-        // 否则键盘弹出时会把刚滚好的位置又顶掉一截。
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
-          if (context.mounted) {
-            Scrollable.ensureVisible(
-              context,
-              duration: const Duration(milliseconds: 250),
-              alignment: 0.5,
-            );
-          }
-        });
-      },
       child: Builder(
         builder: (BuildContext context) {
           final bool focused = Focus.of(context).hasFocus;
+          if (focused && MediaQuery.viewInsetsOf(context).bottom > 0) {
+            // 键盘 inset 逐帧变化（Android 上跟随键盘动画），每帧瞬时对齐
+            // 一次：键盘升到哪，代理卡就露到哪，动画结束即稳定。相比
+            // 「延迟几百毫秒再滚一次」没有迟滞，也不会被继续升起的键盘
+            // 顶掉半截。inset 稳定后不再触发 build，循环自然停止。
+            WidgetsBinding.instance.addPostFrameCallback((void _) {
+              if (context.mounted) {
+                Scrollable.ensureVisible(
+                  context,
+                  duration: Duration.zero,
+                  alignment: 0.5,
+                );
+              }
+            });
+          }
           return Container(
             decoration: BoxDecoration(
               color: isDark ? scheme.surfaceContainerHighest : Colors.white,
