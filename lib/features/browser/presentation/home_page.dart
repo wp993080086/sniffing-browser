@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/brand_logo.dart';
 import '../../../core/theme/pressable.dart';
 import '../../resolver/presentation/video_resolver_page.dart';
 import '../providers/tab_manager.dart';
@@ -23,6 +23,14 @@ class HomePage extends ConsumerWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final SearchEngine engine = ref.watch(tabManagerProvider).searchEngine;
 
+    // 输入框还聚焦着就把键盘带进下一页了，先收起再跳。
+    void openPage(Widget page) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (BuildContext context) => page));
+    }
+
     return ColoredBox(
       color: scheme.surface,
       child: Center(
@@ -33,17 +41,8 @@ class HomePage extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              const _Logo(),
-              const SizedBox(height: 16),
-              Text(
-                AppConstants.appName,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1,
-                  color: scheme.onSurface,
-                ),
-              ),
+              // 稿子 .start：logo 下直接接搜索框（应用名已从稿子移除）
+              const BrandLogo(),
               const SizedBox(height: 24),
               _StartSearch(
                 onSubmit: (String value) =>
@@ -60,32 +59,19 @@ class HomePage extends ConsumerWidget {
                   _QuickAction(
                     icon: 'history',
                     label: '历史记录',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (BuildContext context) => const HistoryPage(),
-                      ),
-                    ),
+                    onTap: () => openPage(const HistoryPage()),
                   ),
                   const SizedBox(width: 26),
                   _QuickAction(
                     icon: 'star',
                     label: '收藏夹',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (BuildContext context) => const BookmarkPage(),
-                      ),
-                    ),
+                    onTap: () => openPage(const BookmarkPage()),
                   ),
                   const SizedBox(width: 26),
                   _QuickAction(
                     icon: 'film',
                     label: '视频解析',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (BuildContext context) =>
-                            const VideoResolverPage(),
-                      ),
-                    ),
+                    onTap: () => openPage(const VideoResolverPage()),
                   ),
                 ],
               ),
@@ -98,37 +84,6 @@ class HomePage extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 渐变 Logo：72×72 圆角方块 + 白色雷达图标，对应稿子 `.logo`。
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 72,
-      decoration: const BoxDecoration(
-        // 稿子的品牌渐变：自下而上 accent → brand
-        gradient: LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: <Color>[AppColors.accent5, AppColors.brand5],
-        ),
-        borderRadius: BorderRadius.all(Radius.circular(24)),
-        // 稿子 --shadow-brand: 0 6px 18px rgba(132,101,255,.38)
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Color(0x618465FF),
-            offset: Offset(0, 6),
-            blurRadius: 18,
-          ),
-        ],
-      ),
-      child: Center(child: DesignIcon('radar', size: 36, color: Colors.white)),
     );
   }
 }

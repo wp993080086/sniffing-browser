@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 深色模式的启动窗口背景：与 values-night 的 LaunchTheme 配套，
+     色值 = Flutter 深色主题的 surface（见 values/colors.xml 的注释）。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/launch_surface_dark" />
+    <!-- 72dp logo：垂直位置对齐首页 logo（推导见 drawable-v21 同名文件） -->
+    <item
+        android:width="72dp"
+        android:height="72dp"
+        android:gravity="center"
+        android:top="-104dp">
+        <bitmap
+            android:gravity="fill"
+            android:src="@mipmap/ic_launcher"/>
+    </item>
+</layer-list>

@@ -9,7 +9,9 @@ import 'core/logging/app_log.dart';
 import 'core/platform/platform_info.dart';
 import 'core/platform/storage_paths.dart';
 import 'core/theme/app_theme.dart';
-import 'features/browser/presentation/design_icon.dart';
+import 'features/browser/presentation/browser_header.dart';
+import 'features/browser/presentation/home_page.dart';
+import 'features/sniffer/presentation/sniff_fab.dart';
 
 Future<void> main() async {
   // 整个启动流程放进 zone，才能捕获到异步链路里的未处理异常。
@@ -18,8 +20,8 @@ Future<void> main() async {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
 
-      // 先画一帧开屏（logo + 应用名），初始化期间不再是一片白。
-      runApp(const _SplashApp());
+      // 先画一帧开屏（顶栏 + 起始页的真实组件），初始化期间不再是一片白。
+      runApp(const ProviderScope(child: _SplashApp()));
 
       AppLog.instance.install();
       logInfo('Boot', '启动，平台=${PlatformInfo.displayName}');
@@ -50,46 +52,32 @@ Future<void> main() async {
   );
 }
 
-/// 开屏页。稿子没有对应设计，用品牌渐变圆角底 + radar 图标 + 应用名做 logo；
-/// 只在初始化完成前显示，初始化完直接整棵换成主界面。
+/// 开屏页。直接渲染首页的真实结构（顶栏 + 起始页 + 嗅探 FAB），只禁掉交互：
+/// logo 与首页用的是同一份布局代码，位置像素级一致——初始化完成换回主界面
+/// 时整棵树只是多了 WebView 和真实数据，观感上完全无感。相比自绘 logo 再
+/// 手算几何去凑位置（文字行高等取值永远有误差），这样首页以后怎么改都自动跟随。
 class _SplashApp extends StatelessWidget {
   const _SplashApp();
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark =
-        MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF17182B) : AppColors.fill1,
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      theme: buildAppTheme(Brightness.light),
+      darkTheme: buildAppTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      home: IgnorePointer(
+        child: Scaffold(
+          // 结构对照 browser_page.dart：顶栏 + 网页区域（起始页盖在栈上 + FAB）
+          body: Column(
             children: <Widget>[
-              Container(
-                width: 76,
-                height: 76,
-                decoration: const BoxDecoration(
-                  // 稿子 --gradient-brand：自下而上 accent → brand
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: <Color>[AppColors.accent5, AppColors.brand5],
-                  ),
-                  borderRadius: BorderRadius.all(Radius.circular(20)),
-                ),
-                child: const Center(
-                  child: DesignIcon('radar', size: 40, color: Colors.white),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                AppConstants.appName,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : AppColors.text1,
+              BrowserHeader(onNavigate: (_) {}),
+              Expanded(
+                child: Stack(
+                  children: const <Widget>[
+                    Positioned.fill(child: HomePage()),
+                    SniffFab(),
+                  ],
                 ),
               ),
             ],

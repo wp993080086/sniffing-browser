@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modify this file to customize your launch splash screen -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/launch_surface_light" />
+    <!-- 72dp logo：垂直位置对齐首页 logo（见下方推导），horizontal 居中。
+         首页 logo 中心 = 屏高/2 + 状态栏高度/2 − 66dp（顶栏 95dp + 内容块
+         约 299dp 在「顶栏以下区域」居中、底部多留 40px，logo 半高 36dp）。
+         状态栏按 28dp 估 → logo 中心 ≈ 物理中心 − 52dp；layer-list 的
+         android:top inset 会把 gravity=center 的区域中心上移 inset/2，
+         所以取 −104dp。状态栏高度因机型差 ±4dp，肉眼不可辨。 -->
+    <item
+        android:width="72dp"
+        android:height="72dp"
+        android:gravity="center"
+        android:top="-104dp">
         <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:gravity="fill"
+            android:src="@mipmap/ic_launcher"/>
+    </item>
 </layer-list>
