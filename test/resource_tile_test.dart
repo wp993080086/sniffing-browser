@@ -9,6 +9,7 @@ import 'package:sniffingbrowser/features/sniffer/data/thumbnail_cache.dart';
 import 'package:sniffingbrowser/features/sniffer/domain/media_item.dart';
 import 'package:sniffingbrowser/features/sniffer/domain/media_type.dart';
 import 'package:sniffingbrowser/features/sniffer/presentation/resource_tile.dart';
+import 'package:sniffingbrowser/features/browser/presentation/design_icon.dart';
 
 MediaItem _item(String id, {MediaType type = MediaType.image}) => MediaItem(
   id: id,
@@ -57,7 +58,7 @@ void main() {
     });
 
     expect(find.byType(Image), findsOneWidget);
-    expect(find.byIcon(Icons.image_outlined), findsNothing);
+    expect(_designIcon('image'), findsNothing);
   });
 
   testWidgets('取不到图时退回类型图标', (WidgetTester tester) async {
@@ -69,7 +70,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsNothing);
-    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    expect(_designIcon('image'), findsOneWidget);
   });
 
   testWidgets('音频不走缩略图，始终是类型图标', (WidgetTester tester) async {
@@ -85,6 +86,11 @@ void main() {
     await tester.pump();
 
     expect(calls, 0);
-    expect(find.byIcon(Icons.music_note_outlined), findsOneWidget);
+    expect(_designIcon('music'), findsOneWidget);
   });
 }
+
+/// 列表项兜底图标已换成设计稿 SVG，按 asset 名定位。
+Finder _designIcon(String name) => find.byWidgetPredicate(
+  (Widget w) => w is DesignIcon && w.name == name,
+);

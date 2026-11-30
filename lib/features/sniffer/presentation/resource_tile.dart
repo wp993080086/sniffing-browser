@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_util.dart';
+import '../../browser/presentation/design_icon.dart';
 import '../data/thumbnail_cache.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
 import 'download_action.dart';
 import 'media_preview_page.dart';
 
-/// 单条捕获结果。
+/// 单条捕获结果，视觉对照 design/mobile/sniff.html 的 `.res-item`：
+/// 缩略图 + 文件名/类型行 + 下载按钮，行内上下留白 14。
 class ResourceTile extends ConsumerWidget {
   const ResourceTile({super.key, required this.item});
 
@@ -19,28 +22,9 @@ class ResourceTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final MediaType type = item.type;
 
-    return ListTile(
-      dense: true,
-      leading: _ResourceThumb(item: item),
-      title: Text(
-        item.fileName ?? item.url,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-      ),
-      subtitle: Text(
-        <String>[
-          type.label,
-          if (item.contentLength != null) FormatUtil.bytes(item.contentLength),
-          if (item.label != null) item.label!,
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-      ),
+    return InkWell(
       // 点整行看预览，右侧按钮才是下载：列表里名字都长一个样，
       // 先看一眼比下完再删便宜。
       onTap: () => Navigator.of(context).push(
@@ -48,16 +32,104 @@ class ResourceTile extends ConsumerWidget {
           builder: (BuildContext context) => MediaPreviewPage(item: item),
         ),
       ),
-      trailing: IconButton(
-        icon: const Icon(Icons.download_rounded, size: 20),
-        tooltip: '下载',
-        onPressed: () => enqueueDownload(context, ref, item),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          spacing: 12,
+          children: <Widget>[
+            _ResourceThumb(item: item),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
+                children: <Widget>[
+                  _TileText(
+                    item.fileName ?? item.url,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  Text(
+                    <String>[
+                      type.label,
+                      if (item.contentLength != null)
+                        FormatUtil.bytes(item.contentLength),
+                      if (item.label != null) item.label!,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Theme.of(context).colorScheme.onSurfaceVariant
+                          : AppColors.text3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _DownloadButton(item: item),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// 列表左侧的缩略图。
+/// 文件名裁剪：13px 中字重、单行省略。
+class _TileText extends StatelessWidget {
+  const _TileText(
+    this.text, {
+    required this.fontSize,
+    required this.fontWeight,
+  });
+
+  final String text;
+  final double fontSize;
+  final FontWeight fontWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.onSurface
+            : AppColors.text1,
+      ),
+    );
+  }
+}
+
+/// 右侧下载按钮，对应稿子 `.dl-btn`：36×36 圆角 12，brand-6 图标 20。
+class _DownloadButton extends ConsumerWidget {
+  const _DownloadButton({required this.item});
+
+  final MediaItem item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color brand = Theme.of(context).brightness == Brightness.dark
+        ? scheme.primary
+        : AppColors.brand6;
+
+    return IconButton(
+      icon: DesignIcon('download', size: 20, color: brand),
+      tooltip: '下载',
+      onPressed: () => enqueueDownload(context, ref, item),
+      visualDensity: VisualDensity.compact,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+    );
+  }
+}
+
+/// 列表左侧的缩略图，对应稿子 `.thumb`：48×48 圆角 12、品牌渐变浅底 +
+/// brand-2 描边；取到真图时整块铺满裁切。
 ///
 /// 取不到图（403、超时、格式不支持、鸿蒙未接原生抽帧）时一律退回类型图标，
 /// 不显示 loading，也不显示破图 —— 列表里几十条同时转圈比没有图更难看。
@@ -71,7 +143,7 @@ class _ResourceThumb extends ConsumerStatefulWidget {
 }
 
 class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
-  static const double _size = 36;
+  static const double _size = 48;
 
   /// null 表示这个类型本来就没有缩略图（音频 / HLS / DASH / 其它）。
   Future<Uint8List?>? _future;
@@ -99,9 +171,8 @@ class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
     final Future<Uint8List?>? future = _future;
-    if (future == null) return _iconBox(scheme);
+    if (future == null) return _iconBox(context);
 
     return SizedBox(
       width: _size,
@@ -112,9 +183,9 @@ class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
         initialData: ref.read(thumbnailCacheProvider).peek(widget.item.id),
         builder: (BuildContext context, AsyncSnapshot<Uint8List?> snapshot) {
           final Uint8List? bytes = snapshot.data;
-          if (bytes == null) return _iconBox(scheme);
+          if (bytes == null) return _iconBox(context);
           return ClipRRect(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             child: Image.memory(
               bytes,
               width: _size,
@@ -123,7 +194,7 @@ class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
               gaplessPlayback: true,
               errorBuilder:
                   (BuildContext context, Object error, StackTrace? stack) =>
-                      _iconBox(scheme),
+                      _iconBox(context),
             ),
           );
         },
@@ -131,36 +202,50 @@ class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
     );
   }
 
-  Widget _iconBox(ColorScheme scheme) {
+  /// 类型图标兜底块，对应稿子 `.thumb` 的渐变浅底样式。
+  Widget _iconBox(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: _size,
       height: _size,
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        // 稿子 --gradient-brand-soft：accent 8% → brand 8%，自下而上
+        gradient: const LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: <Color>[Color(0x14B224EF), Color(0x147579FF)],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? scheme.outlineVariant : AppColors.brand2,
+        ),
       ),
-      child: Icon(
-        _iconFor(widget.item.type),
-        size: 18,
-        color: scheme.onPrimaryContainer,
+      child: Center(
+        child: DesignIcon(
+          _iconFor(widget.item.type),
+          size: 22,
+          color: isDark ? scheme.primary : AppColors.brand5,
+        ),
       ),
     );
   }
 }
 
-IconData _iconFor(MediaType type) {
+/// 类型兜底图标，对应稿子：图片 image / 视频与 HLS film / 音频 music /
+/// DASH layers / 其它 file。
+String _iconFor(MediaType type) {
   switch (type) {
     case MediaType.image:
-      return Icons.image_outlined;
+      return 'image';
     case MediaType.audio:
-      return Icons.music_note_outlined;
+      return 'music';
     case MediaType.video:
-      return Icons.movie_outlined;
     case MediaType.hls:
-      return Icons.playlist_play_rounded;
+      return 'film';
     case MediaType.dash:
-      return Icons.dashboard_customize_outlined;
+      return 'layers';
     case MediaType.other:
-      return Icons.insert_drive_file_outlined;
+      return 'file';
   }
 }
