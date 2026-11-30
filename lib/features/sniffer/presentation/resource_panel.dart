@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../browser/providers/tab_manager.dart';
 import '../data/sniffer_service.dart';
 import '../domain/media_item.dart';
@@ -146,9 +147,12 @@ class _DrawerHead extends StatelessWidget {
           ),
           const Spacer(),
           if (count > 0)
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
+            // 稿子 .clear:active { background:var(--brand-1); transform:scale(.94) }
+            PressableScale(
+              scale: 0.94,
               onTap: sniffer.clear,
+              pressedColor: isDark ? scheme.primaryContainer : AppColors.brand1,
+              borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
@@ -234,10 +238,11 @@ class _DrawerChip extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
+    // 稿子 .chip:active { transform:scale(.94) }
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+      child: PressableScale(
+        scale: 0.94,
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

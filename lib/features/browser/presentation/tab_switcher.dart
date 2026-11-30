@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../browser/providers/browser_tab.dart';
 import '../providers/tab_manager.dart';
 import 'design_icon.dart';
@@ -78,27 +79,35 @@ class _TabSwitcherSheet extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
+              // 稿子 .new-btn:active { background:var(--brand-1); transform:scale(.95) }
               InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => _createTab(context, ref),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  child: Row(
-                    spacing: 5,
-                    children: <Widget>[
-                      DesignIcon('plus', size: 16, color: brand),
-                      Text(
-                        '新建',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: brand,
+                child: PressableScale(
+                  scale: 0.95,
+                  pressedColor: isDark
+                      ? scheme.primaryContainer
+                      : AppColors.brand1,
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      spacing: 5,
+                      children: <Widget>[
+                        DesignIcon('plus', size: 16, color: brand),
+                        Text(
+                          '新建',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: brand,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -138,9 +147,7 @@ class _TabSwitcherSheet extends ConsumerWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(
-              '页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）',
-            ),
+            content: Text('页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）'),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -172,7 +179,9 @@ class _TabCard extends ConsumerWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color brand = isDark ? scheme.primary : AppColors.brand5;
 
-    return InkWell(
+    // 稿子 .tab-card:active { transform:scale(.97) }
+    return PressableScale(
+      scale: 0.97,
       onTap: () {
         ref.read(tabManagerProvider).activateTab(tab.id);
         Navigator.of(context).pop();
@@ -213,9 +222,7 @@ class _TabCard extends ConsumerWidget {
                             fontSize: 13,
                             height: 1.4,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? scheme.onSurface
-                                : AppColors.text1,
+                            color: isDark ? scheme.onSurface : AppColors.text1,
                           ),
                         ),
                       ],
@@ -244,9 +251,7 @@ class _TabCard extends ConsumerWidget {
                             fontSize: 13,
                             height: 1.4,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? scheme.onSurface
-                                : AppColors.text1,
+                            color: isDark ? scheme.onSurface : AppColors.text1,
                           ),
                         ),
                         const Spacer(),
@@ -277,26 +282,33 @@ class _TabCard extends ConsumerWidget {
                     ),
             ),
             // 起始页没有关闭键：它是浏览器的一部分，不是用户开的窗口。
+            // 稿子 .close-btn:active { background:var(--fill-2); transform:scale(.85) }
             if (!tab.pinned)
               Positioned(
                 top: 0,
                 right: 0,
-                child: IconButton(
-                  tooltip: '关闭页签',
-                  icon: DesignIcon(
-                    'close',
-                    size: 18,
-                    color: isDark
-                        ? scheme.onSurfaceVariant
-                        : AppColors.text3,
-                  ),
-                  onPressed: () =>
-                      ref.read(tabManagerProvider).closeTab(tab.id),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+                child: Tooltip(
+                  message: '关闭页签',
+                  child: PressableScale(
+                    scale: 0.85,
+                    onTap: () => ref.read(tabManagerProvider).closeTab(tab.id),
+                    pressedColor: isDark
+                        ? scheme.surfaceContainerHighest
+                        : AppColors.fill2,
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      width: 32,
+                      height: 32,
+                      child: Center(
+                        child: DesignIcon(
+                          'close',
+                          size: 18,
+                          color: isDark
+                              ? scheme.onSurfaceVariant
+                              : AppColors.text3,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

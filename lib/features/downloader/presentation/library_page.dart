@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
+import '../../browser/presentation/design_icon.dart';
 import '../../sniffer/domain/media_type.dart';
 import '../data/download_queue.dart';
 import '../domain/download_task.dart';
@@ -126,19 +129,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
       body: Column(
         children: <Widget>[
+          // 稿子 .search-wrap + .field：46px 描边圆角输入框
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              controller: _search,
-              decoration: InputDecoration(
-                hintText: '搜索文件名',
-                prefixIcon: const Icon(Icons.search, size: 18),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              ),
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: _SearchField(controller: _search),
           ),
           Expanded(
             child: matched.isEmpty
@@ -262,13 +256,6 @@ enum LibraryGroup {
     LibraryGroup.image => '图片',
     LibraryGroup.other => '其他',
   };
-
-  IconData get icon => switch (this) {
-    LibraryGroup.video => Icons.movie_outlined,
-    LibraryGroup.audio => Icons.audiotrack_outlined,
-    LibraryGroup.image => Icons.image_outlined,
-    LibraryGroup.other => Icons.insert_drive_file_outlined,
-  };
 }
 
 LibraryGroup groupFor(MediaType type) => switch (type) {
@@ -298,32 +285,32 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    // 稿子没有分组标题（纯平铺）；这里保留分组是因为多选/批量转码按组语义
+    // 更清楚，样式对齐稿子的 .sec-label。
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-          child: Row(
-            children: <Widget>[
-              Icon(group.icon, size: 16, color: scheme.primary),
-              const SizedBox(width: 6),
-              Text(
-                group.label,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: scheme.primary,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                '${tasks.length}',
-                style: TextStyle(fontSize: 12, color: scheme.outline),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(18, 12, 16, 6),
+          child: Text(
+            '${group.label} ${tasks.length}',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.5,
+              color: scheme.primary,
+            ),
           ),
         ),
-        for (final DownloadTask task in tasks)
+        for (final (int i, DownloadTask task) in tasks.indexed) ...<Widget>[
+          if (i > 0)
+            Divider(
+              height: 1,
+              indent: 52,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? scheme.outlineVariant
+                  : AppColors.border,
+            ),
           _LibraryTile(
             task: task,
             group: group,
@@ -332,11 +319,14 @@ class _Group extends StatelessWidget {
             onToggle: onToggle,
             onDelete: onDelete,
           ),
+        ],
       ],
     );
   }
 }
 
+/// 稿子 `.file-item`：彩色图标块 + 名称/元信息行 + 更多按钮。
+/// 多选态保留原有的勾选圆圈入口。
 class _LibraryTile extends ConsumerWidget {
   const _LibraryTile({
     required this.task,
@@ -357,38 +347,120 @@ class _LibraryTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final String size = FormatUtil.bytes(task.totalBytes);
+    final _FileIconStyle iconStyle = _iconStyleFor(group);
 
-    return ListTile(
-      selected: selected,
-      selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.35),
-      leading: selecting
-          ? Icon(
-              selected ? Icons.check_circle : Icons.radio_button_unchecked,
-              size: 20,
-              color: selected ? scheme.primary : scheme.outline,
-            )
-          : CircleAvatar(
-              backgroundColor: scheme.secondaryContainer,
-              child: Icon(
-                group.icon,
-                size: 18,
-                color: scheme.onSecondaryContainer,
+    final Widget row = Row(
+      spacing: 12,
+      children: <Widget>[
+        if (selecting)
+          Icon(
+            selected ? Icons.check_circle : Icons.radio_button_unchecked,
+            size: 20,
+            color: selected ? scheme.primary : scheme.outline,
+          )
+        else
+          _FileIcon(style: iconStyle),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
+            children: <Widget>[
+              Text(
+                task.fileName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? scheme.onSurface : AppColors.text1,
+                ),
+              ),
+              Text(
+                [
+                  if (size.isNotEmpty) size,
+                  task.container?.toUpperCase() ?? '',
+                ].where((String s) => s.isNotEmpty).join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!selecting)
+          // 稿子 .more-btn：36×36，按下缩放 + fill-2 底。菜单仍走 PopupMenu。
+          PopupMenuButton<String>(
+            padding: EdgeInsets.zero,
+            tooltip: '更多操作',
+            itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+              const PopupMenuItem<String>(value: 'open', child: Text('打开')),
+              if (PlatformInfo.current == AppPlatform.android)
+                const PopupMenuItem<String>(value: 'share', child: Text('分享')),
+              const PopupMenuItem<String>(value: 'export', child: Text('导出')),
+              const PopupMenuItem<String>(value: 'remove', child: Text('移除记录')),
+              const PopupMenuItem<String>(value: 'delete', child: Text('删除文件')),
+            ],
+            onSelected: (String value) async {
+              final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
+                context,
+              );
+              final String? path = task.savedPath;
+              final DownloadQueue queue = ref.read(downloadQueueProvider);
+              switch (value) {
+                case 'open':
+                  if (path != null && !await MediaExporter.openFile(path)) {
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('没有找到能打开这个文件的应用')),
+                    );
+                  }
+                case 'share':
+                  if (path != null && !await MediaExporter.shareFile(path)) {
+                    messenger.showSnackBar(
+                      const SnackBar(content: Text('没有找到能分享这个文件的应用')),
+                    );
+                  }
+                case 'export':
+                  final ExportResult result = await queue.export(task.id);
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(result.displayMessage)),
+                  );
+                case 'remove':
+                  queue.remove(task.id);
+                case 'delete':
+                  // 删文件不可逆，走多选里那条带确认的路径，不在这里另写一套。
+                  onToggle(task.id);
+                  onDelete(task);
+              }
+            },
+            child: PressableScale(
+              scale: 0.85,
+              pressedColor: isDark
+                  ? scheme.surfaceContainerHighest
+                  : AppColors.fill2,
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Center(
+                  child: DesignIcon(
+                    'more',
+                    size: 19,
+                    color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
+                  ),
+                ),
               ),
             ),
-      title: Text(
-        task.fileName,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13),
-      ),
-      subtitle: Text(
-        [
-          if (size.isNotEmpty) size,
-          task.container?.toUpperCase() ?? '',
-        ].where((String s) => s.isNotEmpty).join(' · '),
-        style: TextStyle(fontSize: 11, color: scheme.outline),
-      ),
+          ),
+      ],
+    );
+
+    return PressableScale(
+      scale: 0.985,
       onTap: selecting
           ? () => onToggle(task.id)
           : () async {
@@ -403,61 +475,120 @@ class _LibraryTile extends ConsumerWidget {
             },
       // 长按进多选：比先找「多选」按钮顺手，和系统文件管理器一致。
       onLongPress: () => onToggle(task.id),
-      trailing: selecting
-          ? null
-          : PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert, size: 18),
-              padding: EdgeInsets.zero,
-              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                const PopupMenuItem<String>(value: 'open', child: Text('打开')),
-                if (PlatformInfo.current == AppPlatform.android)
-                  const PopupMenuItem<String>(
-                    value: 'share',
-                    child: Text('分享'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: row,
+      ),
+    );
+  }
+}
+
+/// 类型图标块的配色，对应稿子 .f-icon 的 purple / violet / green / blue。
+class _FileIconStyle {
+  const _FileIconStyle(this.background, this.icon, this.iconName);
+
+  final Color background;
+  final Color icon;
+  final String iconName;
+}
+
+_FileIconStyle _iconStyleFor(LibraryGroup group) {
+  switch (group) {
+    case LibraryGroup.video:
+      return _FileIconStyle(AppColors.brand1, AppColors.brand5, 'film');
+    case LibraryGroup.audio:
+      return _FileIconStyle(
+        AppColors.accent1,
+        const Color(0xFF9A16D8),
+        'music',
+      );
+    case LibraryGroup.image:
+      return _FileIconStyle(AppColors.successBg, AppColors.success, 'image');
+    case LibraryGroup.other:
+      return _FileIconStyle(AppColors.infoBg, AppColors.info, 'file');
+  }
+}
+
+/// 44×44 彩色图标块，对应稿子 `.f-icon`。
+class _FileIcon extends StatelessWidget {
+  const _FileIcon({required this.style});
+
+  final _FileIconStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: isDark
+            ? Theme.of(context).colorScheme.surfaceContainerHighest
+            : style.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark
+              ? Theme.of(context).colorScheme.outlineVariant
+              : style.icon.withValues(alpha: 0.22),
+        ),
+      ),
+      child: Center(
+        child: DesignIcon(style.iconName, size: 21, color: style.icon),
+      ),
+    );
+  }
+}
+
+/// 稿子 `.search-wrap` + `.field`：46px、1.5px 描边、圆角 12、聚焦品牌描边。
+class _SearchField extends StatelessWidget {
+  const _SearchField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color hint = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    return Focus(
+      child: Builder(
+        builder: (BuildContext context) {
+          final bool focused = Focus.of(context).hasFocus;
+          return Container(
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                width: 1.5,
+                color: focused
+                    ? (isDark ? scheme.primary : AppColors.brand5)
+                    : (isDark ? scheme.outline : AppColors.borderStrong),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                DesignIcon('search', size: 18, color: hint),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    style: const TextStyle(fontSize: 14),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintText: '搜索文件名',
+                      hintStyle: TextStyle(fontSize: 14, color: hint),
+                    ),
                   ),
-                const PopupMenuItem<String>(value: 'export', child: Text('导出')),
-                const PopupMenuItem<String>(
-                  value: 'remove',
-                  child: Text('移除记录'),
-                ),
-                const PopupMenuItem<String>(
-                  value: 'delete',
-                  child: Text('删除文件'),
                 ),
               ],
-              onSelected: (String value) async {
-                final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
-                  context,
-                );
-                final String? path = task.savedPath;
-                final DownloadQueue queue = ref.read(downloadQueueProvider);
-                switch (value) {
-                  case 'open':
-                    if (path != null && !await MediaExporter.openFile(path)) {
-                      messenger.showSnackBar(
-                        const SnackBar(content: Text('没有找到能打开这个文件的应用')),
-                      );
-                    }
-                  case 'share':
-                    if (path != null && !await MediaExporter.shareFile(path)) {
-                      messenger.showSnackBar(
-                        const SnackBar(content: Text('没有找到能分享这个文件的应用')),
-                      );
-                    }
-                  case 'export':
-                    final ExportResult result = await queue.export(task.id);
-                    messenger.showSnackBar(
-                      SnackBar(content: Text(result.displayMessage)),
-                    );
-                  case 'remove':
-                    queue.remove(task.id);
-                  case 'delete':
-                    // 删文件不可逆，走多选里那条带确认的路径，不在这里另写一套。
-                    onToggle(task.id);
-                    onDelete(task);
-                }
-              },
             ),
+          );
+        },
+      ),
     );
   }
 }
@@ -470,25 +601,33 @@ class _Empty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(
-            hasQuery ? Icons.search_off : Icons.folder_open_outlined,
-            size: 40,
-            color: scheme.outline,
+          DesignIcon(
+            hasQuery ? 'search' : 'folder',
+            size: 52,
+            color: isDark ? scheme.primary : AppColors.brand4,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Text(
             hasQuery ? '没有匹配的文件' : '下载库还是空的',
-            style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-          ),
-          if (!hasQuery)
-            Text(
-              '下载完成的文件会出现在这里',
-              style: TextStyle(fontSize: 12, color: scheme.outline),
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: isDark ? scheme.onSurface : AppColors.text1,
             ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            hasQuery ? '换个关键词试试' : '下载完成的文件会出现在这里',
+            style: TextStyle(
+              fontSize: 12,
+              color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+            ),
+          ),
         ],
       ),
     );

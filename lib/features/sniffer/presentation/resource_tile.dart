@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/thumbnail_cache.dart';
@@ -24,7 +25,8 @@ class ResourceTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final MediaType type = item.type;
 
-    return InkWell(
+    // 稿子 .res-item:active { transform:scale(.985) }
+    return PressableScale(
       // 点整行看预览，右侧按钮才是下载：列表里名字都长一个样，
       // 先看一眼比下完再删便宜。
       onTap: () => Navigator.of(context).push(
@@ -32,6 +34,7 @@ class ResourceTile extends ConsumerWidget {
           builder: (BuildContext context) => MediaPreviewPage(item: item),
         ),
       ),
+      scale: 0.985,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
@@ -117,13 +120,22 @@ class _DownloadButton extends ConsumerWidget {
         ? scheme.primary
         : AppColors.brand6;
 
-    return IconButton(
-      icon: DesignIcon('download', size: 20, color: brand),
-      tooltip: '下载',
-      onPressed: () => enqueueDownload(context, ref, item),
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+    // 稿子 .dl-btn:active { transform:scale(.85); background:var(--brand-1) }
+    return Tooltip(
+      message: '下载',
+      child: PressableScale(
+        scale: 0.85,
+        onTap: () => enqueueDownload(context, ref, item),
+        pressedColor: Theme.of(context).brightness == Brightness.dark
+            ? scheme.primaryContainer
+            : AppColors.brand1,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Center(child: DesignIcon('download', size: 20, color: brand)),
+        ),
+      ),
     );
   }
 }

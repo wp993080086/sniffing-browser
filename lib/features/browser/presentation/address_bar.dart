@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../providers/tab_manager.dart';
 import 'design_icon.dart';
 
@@ -229,23 +230,34 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      icon: DesignIcon(
-        icon,
-        size: 20,
-        color: onPressed == null ? color.withValues(alpha: 0.4) : color,
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    // 稿子 .tb-btn:active { transform:scale(.88); background:var(--fill-2) }
+    return Tooltip(
+      message: tooltip,
+      child: PressableScale(
+        scale: 0.88,
+        pressedColor: isDark ? scheme.surfaceContainerHighest : AppColors.fill2,
+        borderRadius: BorderRadius.circular(12),
+        // 导航按钮不抢焦点，但也不能让地址栏继续占着焦点（键盘糊在网页上）。
+        onTap: onPressed == null
+            ? null
+            : () {
+                FocusManager.instance.primaryFocus?.unfocus();
+                onPressed!();
+              },
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Center(
+            child: DesignIcon(
+              icon,
+              size: 20,
+              color: onPressed == null ? color.withValues(alpha: 0.4) : color,
+            ),
+          ),
+        ),
       ),
-      tooltip: tooltip,
-      // 导航按钮不抢焦点，但也不能让地址栏继续占着焦点（键盘糊在网页上）。
-      onPressed: onPressed == null
-          ? null
-          : () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              onPressed!();
-            },
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
     );
   }
 }

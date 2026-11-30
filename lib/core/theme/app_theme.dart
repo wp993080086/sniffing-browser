@@ -33,8 +33,10 @@ class AppColors {
 
   // 中性色
   static const Color text1 = Color(0xFF1C1E2B);
+
   /// text-2 在稿子里是 text-1 的 62% 不透明度
   static const Color text2 = Color(0x9E1C1E2B);
+
   /// text-3 是 text-1 的 40% 不透明度
   static const Color text3 = Color(0x661C1E2B);
   static const Color border = Color(0xFFE6E8F2);
@@ -92,8 +94,6 @@ ThemeData buildAppTheme(Brightness brightness) {
       ),
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
-    snackBarTheme: const SnackBarThemeData(
-      behavior: SnackBarBehavior.floating,
-    ),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );
 }

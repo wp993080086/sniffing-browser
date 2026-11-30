@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../downloader/presentation/download_page.dart';
 import '../../settings/presentation/settings_page.dart';
 import '../providers/tab_manager.dart';
@@ -154,32 +155,38 @@ class _EngineButton extends ConsumerWidget {
             ),
           ),
       ],
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: isDark ? scheme.surfaceContainerHighest : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: isDark ? scheme.outline : AppColors.borderStrong,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            DesignIcon('search', size: 14, color: brand),
-            const SizedBox(width: 6),
-            Text(
-              engine.label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: isDark ? scheme.onSurface : AppColors.text1,
-              ),
+      // 稿子 .engine-chip:active { transform:scale(.95); background:var(--brand-1) }
+      child: PressableScale(
+        scale: 0.95,
+        pressedColor: isDark ? scheme.primaryContainer : AppColors.brand1,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isDark ? scheme.outline : AppColors.borderStrong,
             ),
-            const SizedBox(width: 6),
-            DesignIcon('chev-down', size: 14, color: brand),
-          ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              DesignIcon('search', size: 14, color: brand),
+              const SizedBox(width: 6),
+              Text(
+                engine.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? scheme.onSurface : AppColors.text1,
+                ),
+              ),
+              const SizedBox(width: 6),
+              DesignIcon('chev-down', size: 14, color: brand),
+            ],
+          ),
         ),
       ),
     );
@@ -306,7 +313,10 @@ class _BarButton extends StatelessWidget {
 
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: PressableScale(
+        // 稿子 .tb-btn:active { transform:scale(.88); background:var(--fill-2) }
+        scale: 0.88,
+        pressedColor: isDark ? scheme.surfaceContainerHighest : AppColors.fill2,
         borderRadius: BorderRadius.circular(12),
         // 点顶栏任何按钮都不该让地址栏继续占着焦点，否则键盘会一直糊在网页上。
         onTap: () {

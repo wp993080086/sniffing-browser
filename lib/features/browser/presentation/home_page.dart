@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
 import '../../resolver/presentation/video_resolver_page.dart';
 import '../providers/tab_manager.dart';
 import 'bookmark_page.dart';
@@ -245,8 +246,9 @@ class _QuickAction extends StatelessWidget {
     // 稿子图标色是 brand-6；深色下太暗，换主题主色
     final Color tint = isDark ? scheme.primary : AppColors.brand6;
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
+    // 稿子 .q-item:active { transform:scale(.9) }
+    return PressableScale(
+      scale: 0.9,
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
