@@ -31,6 +31,10 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // 排查区挪到页面最底部后，scrollUntilVisible 会因缓存命中提前停，
+    // 行还留在视口外；再补一次 ensureVisible 保证真正滚进视口。
+    await tester.ensureVisible(find.text('运行日志'));
+    await tester.pump();
     final Finder entry = find.text('运行日志');
     expect(entry, findsOneWidget);
 

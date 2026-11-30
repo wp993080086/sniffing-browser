@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
@@ -61,7 +62,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final String envProxy = settings.envProxyRule.proxy;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('设置')),
+      appBar: const AppAppBar(titleText: '设置'),
       body: ListView(
         // 稿子 .page-body.pad，底部留 40
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
@@ -152,6 +153,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
+          const _SectionLabel('代理'),
+          _ProxyCard(controller: _proxyController, onSave: _saveProxy),
+          if (envProxy.isNotEmpty) _Hint('环境变量里读到 $envProxy，留空时用它。'),
+          const SizedBox(height: 20),
           const _SectionLabel('排查'),
           _Group(
             rows: <_SettingRow>[
@@ -167,10 +172,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          const _SectionLabel('代理'),
-          _ProxyCard(controller: _proxyController, onSave: _saveProxy),
-          if (envProxy.isNotEmpty) _Hint('环境变量里读到 $envProxy，留空时用它。'),
         ],
       ),
     );
@@ -255,7 +256,7 @@ class _Group extends StatelessWidget {
       child: Column(
         children: <Widget>[
           for (final (int i, _SettingRow row) in rows.indexed) ...<Widget>[
-            if (i > 0) const Divider(height: 1, indent: 64),
+            if (i > 0) const Divider(height: 1),
             row,
           ],
         ],
@@ -473,6 +474,10 @@ class _QHelpState extends State<_QHelp> {
                           fontSize: 11,
                           height: 1.6,
                           color: Colors.white,
+                          // 气泡挂在根 Overlay 上，没有 Material 提供的
+                          // DefaultTextStyle，不显式关掉会带上框架兜底的
+                          // 黄色双下划线
+                          decoration: TextDecoration.none,
                         ),
                       ),
                     ),
@@ -702,6 +707,20 @@ class _ProxyCard extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Focus(
+      onFocusChange: (bool focused) {
+        if (!focused) return;
+        // 卡片贴近页面底部：等键盘 inset 生效后再滚到视口中部，
+        // 否则键盘弹出时会把刚滚好的位置又顶掉一截。
+        Future<void>.delayed(const Duration(milliseconds: 300), () {
+          if (context.mounted) {
+            Scrollable.ensureVisible(
+              context,
+              duration: const Duration(milliseconds: 250),
+              alignment: 0.5,
+            );
+          }
+        });
+      },
       child: Builder(
         builder: (BuildContext context) {
           final bool focused = Focus.of(context).hasFocus;
@@ -737,6 +756,9 @@ class _ProxyCard extends StatelessWidget {
                     maxLines: 4,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
+                    // 点输入框以外的任意位置都收起键盘（默认行为在移动端不可靠）
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.6,

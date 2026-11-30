@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
@@ -76,7 +77,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppAppBar(
         leading: _selecting
             ? IconButton(
                 icon: const Icon(Icons.close, size: 20),
@@ -84,10 +85,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 onPressed: _exitSelect,
               )
             : null,
-        title: Text(
-          _selecting ? '已选 ${_selected.length} 项' : '下载库',
-          style: const TextStyle(fontSize: 17),
-        ),
+        titleText: _selecting ? '已选 ${_selected.length} 项' : '下载库',
         actions: _selecting
             ? <Widget>[
                 IconButton(
@@ -576,6 +574,9 @@ class _SearchField extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     style: const TextStyle(fontSize: 14),
+                    // 点输入框以外的任意位置都收起键盘（默认行为在移动端不可靠）
+                    onTapOutside: (_) =>
+                        FocusManager.instance.primaryFocus?.unfocus(),
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,

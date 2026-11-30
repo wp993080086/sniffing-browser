@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
+import '../../browser/presentation/design_icon.dart';
 import '../data/history_service.dart';
 import '../domain/history_entry.dart';
 import 'empty_hint.dart';
@@ -22,8 +26,8 @@ class HistoryPage extends ConsumerWidget {
       );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('历史记录', style: TextStyle(fontSize: 17)),
+      appBar: AppAppBar(
+        titleText: '历史记录',
         actions: <Widget>[
           if (entries.isNotEmpty)
             TextButton(
@@ -34,17 +38,25 @@ class HistoryPage extends ConsumerWidget {
       ),
       body: entries.isEmpty
           ? const EmptyHint(
-              icon: Icons.history,
+              iconName: 'history',
               title: '还没有浏览记录',
               hint: '打开过的网页会出现在这里',
             )
           : ListView.builder(
+              // 稿子 .entry-list：padding 8 16 90（底部留手势条空间）
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
               itemCount: _rowCount(entries),
               itemBuilder: (BuildContext context, int index) {
                 final _Row row = _rowAt(entries, index);
                 final String? label = row.label;
                 if (label != null) return _DayHeader(label: label);
-                return _HistoryTile(entry: row.entry!);
+                // 稿子分隔线只在条目之间画（上一行也是条目时）
+                final bool showDivider =
+                    index > 0 && _rowAt(entries, index - 1).label == null;
+                return _HistoryTile(
+                  entry: row.entry!,
+                  showDivider: showDivider,
+                );
               },
             ),
     );
@@ -131,6 +143,7 @@ class _Row {
   final HistoryEntry? entry;
 }
 
+/// 稿子 `.date-label`：11px text-3 加粗。
 class _DayHeader extends StatelessWidget {
   const _DayHeader({required this.label});
 
@@ -140,52 +153,100 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: scheme.onSurfaceVariant,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? scheme.onSurfaceVariant
+              : AppColors.text3,
         ),
       ),
     );
   }
 }
 
+/// 稿子 `.entry`：34×34 图标块 + 标题/元信息；`:active` scale .985，
+/// 点按打开，长按删除（稿子没画删除入口）。
 class _HistoryTile extends ConsumerWidget {
-  const _HistoryTile({required this.entry});
+  const _HistoryTile({required this.entry, required this.showDivider});
 
   final HistoryEntry entry;
+
+  /// 上一行也是条目时，行顶画一条缩进到文本起点的分隔线。
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      dense: true,
-      leading: Icon(Icons.public, size: 18, color: scheme.onSurfaceVariant),
-      title: Text(
-        entry.displayTitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14),
-      ),
-      subtitle: Text(
-        '${entry.host} · ${_clock(entry.visitedAt)}',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-      ),
-      trailing: IconButton(
-        tooltip: '删除这条记录',
-        iconSize: 16,
-        icon: const Icon(Icons.close),
-        onPressed: () => ref.read(historyProvider).remove(entry.url),
-      ),
-      onTap: () {
-        Navigator.of(context).pop();
-        ref.read(tabManagerProvider).navigate(entry.url);
-      },
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color desc = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    return Column(
+      children: <Widget>[
+        if (showDivider)
+          Container(
+            height: 1,
+            margin: const EdgeInsets.only(left: 46),
+            color: isDark ? scheme.outlineVariant : AppColors.border,
+          ),
+        PressableScale(
+          scale: 0.985,
+          onTap: () {
+            Navigator.of(context).pop();
+            ref.read(tabManagerProvider).navigate(entry.url);
+          },
+          onLongPress: () => ref.read(historyProvider).remove(entry.url),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              spacing: 12,
+              children: <Widget>[
+                // 稿子 .e-icon：34×34 圆角 8，fill-2 底
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? scheme.surfaceContainerHighest
+                        : AppColors.fill2,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: DesignIcon('globe', size: 16, color: desc),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        entry.displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? scheme.onSurface : AppColors.text1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${entry.host} · ${_clock(entry.visitedAt)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 10, color: desc),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

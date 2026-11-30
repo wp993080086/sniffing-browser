@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/pressable.dart';
+import '../../browser/presentation/design_icon.dart';
 import '../data/log_exporter.dart';
 import 'log_exports_page.dart';
 import 'log_view_page.dart';
@@ -60,65 +64,76 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('运行日志'),
+      appBar: AppAppBar(
+        titleText: '运行日志',
         actions: <Widget>[
-          PopupMenuButton<_LevelFilter>(
-            tooltip: '按级别过滤',
-            icon: Icon(
-              _level == _LevelFilter.all
-                  ? Icons.filter_alt_outlined
-                  : Icons.filter_alt,
+          // 稿子 appbar 的三个 icon-btn（筛选 / 导出 / 更多）；
+          // 菜单样式与首页搜索引擎切换菜单一致（_MenuIconButton）
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: _MenuIconButton<_LevelFilter>(
+              iconName: 'filter',
+              tooltip: '按级别过滤',
+              entries: <(_LevelFilter, String, bool)>[
+                for (final _LevelFilter value in _LevelFilter.values)
+                  (value, value.label, value == _level),
+              ],
+              onSelected: (_LevelFilter value) =>
+                  setState(() => _level = value),
             ),
-            onSelected: (_LevelFilter value) => setState(() => _level = value),
-            itemBuilder: (BuildContext context) =>
-                <PopupMenuEntry<_LevelFilter>>[
-                  for (final _LevelFilter value in _LevelFilter.values)
-                    PopupMenuItem<_LevelFilter>(
-                      value: value,
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(child: Text(value.label)),
-                          if (value == _level)
-                            Icon(
-                              Icons.check,
-                              size: 16,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
           ),
-          IconButton(
-            tooltip: '导出为 txt',
-            icon: _exporting
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.ios_share),
-            onPressed: _exporting ? null : _export,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            // 导出中的转圈占用同一个按钮位，导出期间不可再点
+            child: Tooltip(
+              message: '导出为 txt',
+              child: PressableScale(
+                scale: 0.9,
+                onTap: _exporting ? null : _export,
+                pressedColor: _pressedColor(context),
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 38,
+                  height: 38,
+                  child: Center(
+                    child: _exporting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        // 导出 = 把日志存到本机，用 download 而不是 upload
+                        : DesignIcon(
+                            'download',
+                            size: 20,
+                            color: _iconColor(context),
+                          ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          PopupMenuButton<String>(
-            tooltip: '更多',
-            onSelected: (String value) {
-              switch (value) {
-                case 'copy':
-                  _copy();
-                case 'files':
-                  _openExports();
-                default:
-                  _clear();
-              }
-            },
-            itemBuilder: (BuildContext context) =>
-                const <PopupMenuEntry<String>>[
-                  PopupMenuItem<String>(value: 'copy', child: Text('复制当前日志')),
-                  PopupMenuItem<String>(value: 'files', child: Text('导出记录')),
-                  PopupMenuItem<String>(value: 'clear', child: Text('清空日志')),
-                ],
+          Padding(
+            padding: const EdgeInsets.only(left: 2, right: 12),
+            child: _MenuIconButton<String>(
+              iconName: 'more',
+              tooltip: '更多',
+              entries: const <(String, String, bool)>[
+                ('copy', '复制当前日志', false),
+                ('files', '导出记录', false),
+                ('clear', '清空日志', false),
+              ],
+              onSelected: (String value) {
+                switch (value) {
+                  case 'copy':
+                    _copy();
+                  case 'files':
+                    _openExports();
+                  default:
+                    _clear();
+                }
+              },
+            ),
           ),
         ],
       ),
@@ -128,8 +143,8 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           final List<LogEntry> shown = _filtered();
           return Column(
             children: <Widget>[
-              _SearchBar(controller: _search),
-              _EnvironmentCard(shown: shown.length),
+              _SearchField(controller: _search),
+              _ChannelCard(shown: shown.length),
               if (shown.isEmpty)
                 Expanded(
                   child: Center(
@@ -235,172 +250,246 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   }
 }
 
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({required this.controller});
+Color _pressedColor(BuildContext context) {
+  final ColorScheme scheme = Theme.of(context).colorScheme;
+  return Theme.of(context).brightness == Brightness.dark
+      ? scheme.surfaceContainerHighest
+      : AppColors.fill2;
+}
 
-  final TextEditingController controller;
+Color _iconColor(BuildContext context) {
+  final ColorScheme scheme = Theme.of(context).colorScheme;
+  return Theme.of(context).brightness == Brightness.dark
+      ? scheme.onSurfaceVariant
+      : AppColors.text2;
+}
+
+/// 稿子 `.icon-btn`：38×38 圆角 12，按下 scale .9 + fill-2 底。
+/// tooltip 由外层 PopupMenuButton / Tooltip 提供，这里不重复包。
+class _AppBarIconButton extends StatelessWidget {
+  const _AppBarIconButton({required this.iconName});
+
+  final String iconName;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: TextField(
-        controller: controller,
-        style: const TextStyle(fontSize: 13),
-        decoration: InputDecoration(
-          hintText: '搜索域名、文件名、错误信息',
-          hintStyle: const TextStyle(fontSize: 12),
-          prefixIcon: const Icon(Icons.search, size: 18),
-          suffixIcon: controller.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.close, size: 16),
-                  tooltip: '清除',
-                  onPressed: controller.clear,
-                ),
-          isDense: true,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+    return PressableScale(
+      scale: 0.9,
+      pressedColor: _pressedColor(context),
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 38,
+        height: 38,
+        child: Center(
+          child: DesignIcon(iconName, size: 20, color: _iconColor(context)),
         ),
       ),
     );
   }
 }
 
-class _LogList extends StatelessWidget {
-  const _LogList({required this.entries});
+/// 首页搜索引擎切换菜单同款：白底 12 圆角 + 1px 边、elevation 8、项高 38、
+/// 选中项 brand-1 底 + 右侧勾。
+class _MenuIconButton<T> extends StatelessWidget {
+  const _MenuIconButton({
+    required this.iconName,
+    required this.tooltip,
+    required this.entries,
+    required this.onSelected,
+  });
 
-  final List<LogEntry> entries;
+  final String iconName;
+  final String tooltip;
 
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: entries.length,
-      itemBuilder: (BuildContext context, int index) {
-        final LogEntry entry = entries[index];
-        return _LogRow(
-          entry: entry,
-          // 列表是倒序的，跨天的分隔要看「下一条」也就是 index+1。
-          showDate:
-              index == entries.length - 1 ||
-              !_sameDay(entry.time, entries[index + 1].time),
-        );
-      },
-    );
-  }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-}
-
-class _LogRow extends StatelessWidget {
-  const _LogRow({required this.entry, required this.showDate});
-
-  final LogEntry entry;
-
-  /// 与相邻一条不在同一天时，把日期写在时间前面。
-  final bool showDate;
-
-  Color _color(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    switch (entry.level) {
-      case LogLevel.error:
-        return scheme.error;
-      case LogLevel.warn:
-        return const Color(0xFFD9822B);
-      case LogLevel.info:
-        return scheme.onSurface;
-      case LogLevel.debug:
-        return scheme.onSurfaceVariant;
-    }
-  }
-
-  String get _time {
-    String two(int v) => v.toString().padLeft(2, '0');
-    final String clock =
-        '${two(entry.time.hour)}:${two(entry.time.minute)}:'
-        '${two(entry.time.second)}';
-    if (!showDate) return clock;
-    return '${two(entry.time.month)}-${two(entry.time.day)} $clock';
-  }
+  /// (值, 文案, 是否选中) 三元组；无选中态的菜单最后一项传 false。
+  final List<(T, String, bool)> entries;
+  final ValueChanged<T> onSelected;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 16,
-            padding: const EdgeInsets.only(top: 1),
-            child: Text(
-              entry.level.tag,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: _color(context),
-                fontFamily: 'monospace',
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color brand = isDark ? scheme.primary : AppColors.brand6;
+
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      position: PopupMenuPosition.under,
+      elevation: 8,
+      color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: isDark ? scheme.outline : AppColors.border),
+      ),
+      constraints: const BoxConstraints(minWidth: 150),
+      onSelected: onSelected,
+      itemBuilder: (BuildContext context) => <PopupMenuEntry<T>>[
+        for (final (T value, String label, bool selected) in entries)
+          PopupMenuItem<T>(
+            value: value,
+            height: 38,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: selected
+                    ? (isDark ? scheme.primaryContainer : AppColors.brand1)
+                    : null,
+                borderRadius: BorderRadius.circular(8),
               ),
-            ),
-          ),
-          SizedBox(
-            width: showDate ? 92 : 62,
-            child: Text(
-              _time,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.45,
-                color: scheme.onSurfaceVariant,
-                fontFamily: 'monospace',
-              ),
-            ),
-          ),
-          Expanded(
-            child: SelectableText.rich(
-              TextSpan(
-                children: <InlineSpan>[
-                  TextSpan(
-                    text: '${entry.tag} ',
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    label,
                     style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected
+                          ? brand
+                          : (isDark ? scheme.onSurface : AppColors.text1),
                     ),
                   ),
-                  TextSpan(text: entry.message),
+                  const Spacer(),
+                  if (selected) DesignIcon('check', size: 15, color: brand),
                 ],
-              ),
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: _color(context),
-                fontFamily: 'monospace',
               ),
             ),
           ),
-        ],
+      ],
+      child: _AppBarIconButton(iconName: iconName),
+    );
+  }
+}
+
+/// 稿子 `.field`：44 高搜索输入框，search 图标 + focus 光晕，非空带清除钮。
+class _SearchField extends StatefulWidget {
+  const _SearchField({required this.controller});
+
+  final TextEditingController controller;
+
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  final FocusNode _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChanged);
+  }
+
+  void _onFocusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocusChanged);
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool focused = _focus.hasFocus;
+    final Color iconColor = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    // 稿子搜索框外层 padding: 12px 16px 0
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isDark ? scheme.surfaceContainerLowest : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            width: 1.5,
+            color: focused
+                ? (isDark ? scheme.primary : AppColors.brand5)
+                : (isDark ? scheme.outlineVariant : AppColors.borderStrong),
+          ),
+          // 稿子 focus-within: box-shadow 0 0 0 3px rgba(117,121,255,.15)
+          boxShadow: focused
+              ? const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x267579FF),
+                    blurRadius: 0,
+                    spreadRadius: 3,
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          spacing: 8,
+          children: <Widget>[
+            DesignIcon('search', size: 18, color: iconColor),
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                focusNode: _focus,
+                autocorrect: false,
+                // 点输入框以外的任意位置都收起键盘（默认行为在移动端不可靠）
+                onTapOutside: (_) =>
+                    FocusManager.instance.primaryFocus?.unfocus(),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? scheme.onSurface : AppColors.text1,
+                ),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: '搜索域名、文件名、错误信息',
+                  hintStyle: TextStyle(fontSize: 14, color: iconColor),
+                ),
+              ),
+            ),
+            if (widget.controller.text.isNotEmpty)
+              PressableScale(
+                scale: 0.85,
+                onTap: widget.controller.clear,
+                pressedColor: isDark
+                    ? scheme.surfaceContainerHighest
+                    : AppColors.fill2,
+                borderRadius: BorderRadius.circular(9),
+                child: const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Center(child: DesignIcon('close', size: 14)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _EnvironmentCard extends StatefulWidget {
-  const _EnvironmentCard({required this.shown});
+/// 稿子 `.channel-card`：通道信息折叠卡，标题 + 等宽字体路径，点按展开计数。
+class _ChannelCard extends StatefulWidget {
+  const _ChannelCard({required this.shown});
 
   /// 当前过滤后可见的条数，跟总数一起显示，避免「怎么只剩几条」的疑惑。
   final int shown;
 
   @override
-  State<_EnvironmentCard> createState() => _EnvironmentCardState();
+  State<_ChannelCard> createState() => _ChannelCardState();
 }
 
-class _EnvironmentCardState extends State<_EnvironmentCard> {
+class _ChannelCardState extends State<_ChannelCard> {
   bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = isDark ? scheme.primary : AppColors.brand6;
     final Map<String, int> counters = AppLog.instance.counters;
     final List<MapEntry<String, int>> entries = counters.entries.toList()
       ..sort(
@@ -410,40 +499,76 @@ class _EnvironmentCardState extends State<_EnvironmentCard> {
     final int total = AppLog.instance.entries.length;
     final String channel = PlatformInfo.isWindowsDesktop ? 'CDP' : '原生回调';
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: InkWell(
+    return Padding(
+      // 稿子 .channel-card margin: 12px 16px 0
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: PressableScale(
+        scale: 0.985,
         onTap: () => setState(() => _expanded = !_expanded),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? scheme.outlineVariant : AppColors.border,
+            ),
+            boxShadow: isDark
+                ? null
+                : const <BoxShadow>[
+                    // 稿子 --shadow-1: 0 1px 4px rgba(31,35,58,.06)
+                    BoxShadow(
+                      color: Color(0x0F1F233A),
+                      offset: Offset(0, 1),
+                      blurRadius: 4,
+                    ),
+                  ],
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              // 稿子 .ch-title：13/600，条数品牌色，右侧 chev-down
               Row(
                 children: <Widget>[
                   Expanded(
-                    child: Text(
-                      '${PlatformInfo.displayName} · 嗅探通道 $channel · '
-                      '${widget.shown == total ? "$total 条" : "${widget.shown}/$total 条"}',
-                      style: const TextStyle(
+                    child: Text.rich(
+                      TextSpan(
+                        text: '${PlatformInfo.displayName} · 嗅探通道 $channel ',
+                        children: <InlineSpan>[
+                          TextSpan(
+                            text: widget.shown == total
+                                ? '$total 条'
+                                : '${widget.shown}/$total 条',
+                            style: TextStyle(color: accent),
+                          ),
+                        ],
+                      ),
+                      style: TextStyle(
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        fontSize: 12,
+                        color: isDark ? scheme.onSurface : AppColors.text1,
                       ),
                     ),
                   ),
-                  Icon(
-                    _expanded ? Icons.expand_less : Icons.expand_more,
-                    size: 18,
-                    color: scheme.onSurfaceVariant,
+                  AnimatedRotation(
+                    turns: _expanded ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 150),
+                    child: DesignIcon('chev-down', size: 15, color: accent),
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 6),
+              // 稿子 .ch-path：10px mono，超长省略
               Text(
                 AppLog.instance.logFile?.path ?? '日志文件不可用（仅内存记录）',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 10, color: scheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 10,
+                  fontFamily: 'monospace',
+                  color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+                ),
               ),
               if (_expanded) ...<Widget>[
                 const SizedBox(height: 8),
@@ -478,6 +603,142 @@ class _EnvironmentCardState extends State<_EnvironmentCard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LogList extends StatelessWidget {
+  const _LogList({required this.entries});
+
+  final List<LogEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    // 稿子 .log-list：padding 12 16 90（底部留手势条空间）
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+      itemCount: entries.length,
+      itemBuilder: (BuildContext context, int index) {
+        final LogEntry entry = entries[index];
+        return _LogRow(
+          entry: entry,
+          // 列表是倒序的，跨天的分隔要看「下一条」也就是 index+1。
+          showDate:
+              index == entries.length - 1 ||
+              !_sameDay(entry.time, entries[index + 1].time),
+        );
+      },
+    );
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+}
+
+class _LogRow extends StatelessWidget {
+  const _LogRow({required this.entry, required this.showDate});
+
+  final LogEntry entry;
+
+  /// 与相邻一条不在同一天时，把日期写在时间前面。
+  final bool showDate;
+
+  Color _timeColor(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Theme.of(context).brightness == Brightness.dark
+        ? scheme.onSurfaceVariant
+        : AppColors.text3;
+  }
+
+  /// 稿子 `.lv`：info 用品牌色，warn / err 用对应功能色。
+  Color _levelColor(BuildContext context, {required bool forTag}) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    switch (entry.level) {
+      case LogLevel.error:
+        return isDark ? scheme.error : AppColors.error;
+      case LogLevel.warn:
+        return AppColors.warning;
+      case LogLevel.info:
+        // 稿子 info 级：级别列 brand-6，tag 列 brand-8
+        return isDark
+            ? scheme.primary
+            : (forTag ? AppColors.brand8 : AppColors.brand6);
+      case LogLevel.debug:
+        return isDark ? scheme.onSurfaceVariant : AppColors.text3;
+    }
+  }
+
+  String get _time {
+    String two(int v) => v.toString().padLeft(2, '0');
+    final String clock =
+        '${two(entry.time.hour)}:${two(entry.time.minute)}:'
+        '${two(entry.time.second)}';
+    if (!showDate) return clock;
+    return '${two(entry.time.month)}-${two(entry.time.day)} $clock';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // 稿子 .log-line：mono 11px 行高 1.65，纵向行距 3
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Container(
+            width: 14,
+            padding: const EdgeInsets.only(top: 1),
+            child: Text(
+              entry.level.tag,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: _levelColor(context, forTag: false),
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          SizedBox(
+            width: showDate ? 92 : 62,
+            child: Text(
+              _time,
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.65,
+                color: _timeColor(context),
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SelectableText.rich(
+              TextSpan(
+                children: <InlineSpan>[
+                  TextSpan(
+                    text: '${entry.tag} ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: _levelColor(context, forTag: true),
+                    ),
+                  ),
+                  // 稿子 .msg：恒为 text-1，超长换行
+                  TextSpan(text: entry.message),
+                ],
+              ),
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.65,
+                color: isDark ? scheme.onSurface : AppColors.text1,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

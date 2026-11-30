@@ -70,7 +70,7 @@ void main() {
   testWidgets('级别过滤只看警告以上', (WidgetTester tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byIcon(Icons.filter_alt_outlined));
+    await tester.tap(find.byTooltip('按级别过滤'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('警告以上').last);
     await tester.pumpAndSettle();
@@ -82,7 +82,7 @@ void main() {
   testWidgets('级别过滤只看错误', (WidgetTester tester) async {
     await pumpPage(tester);
 
-    await tester.tap(find.byIcon(Icons.filter_alt_outlined));
+    await tester.tap(find.byTooltip('按级别过滤'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('仅错误').last);
     await tester.pumpAndSettle();

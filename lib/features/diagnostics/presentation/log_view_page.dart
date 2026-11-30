@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_bar.dart';
 
 /// 单份导出日志的应用内预览。
 ///
@@ -75,9 +76,11 @@ class _LogViewPageState extends State<LogViewPage> {
     final bool ready = _lines != null;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppAppBar(
         title: Text(
           widget.title ?? p.basename(widget.path),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 15),
         ),
         actions: <Widget>[

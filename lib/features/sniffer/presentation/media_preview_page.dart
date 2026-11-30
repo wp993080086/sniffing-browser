@@ -3,6 +3,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_log.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../../core/utils/format_util.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
@@ -28,7 +29,7 @@ class MediaPreviewPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppAppBar(
         title: Text(
           item.fileName ?? item.type.label,
           maxLines: 1,

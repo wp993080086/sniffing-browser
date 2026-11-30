@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../transcoder/presentation/transcode_page.dart';
 import '../data/download_queue.dart';
 import '../domain/download_task.dart';
@@ -18,8 +19,8 @@ class DownloadPage extends ConsumerWidget {
     final List<DownloadTask> tasks = queue.visibleTasks;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('下载', style: TextStyle(fontSize: 17)),
+      appBar: AppAppBar(
+        titleText: '下载',
         actions: <Widget>[
           // 下载库只看已落盘的产物，和这个「任务列表」是两个视角。
           IconButton(

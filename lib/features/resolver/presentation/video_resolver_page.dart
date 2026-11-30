@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/hash_util.dart';
@@ -268,8 +269,8 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
     final bool busy = _stage == _Stage.loading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('视频解析'),
+      appBar: AppAppBar(
+        titleText: '视频解析',
         actions: <Widget>[
           if (_stage == _Stage.done || _stage == _Stage.failed)
             TextButton(
@@ -622,6 +623,9 @@ class _PasteBox extends StatelessWidget {
                   expands: true,
                   maxLines: null,
                   autocorrect: false,
+                  // 点输入框以外的任意位置都收起键盘（默认行为在移动端不可靠）
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
                   keyboardType: TextInputType.url,
                   style: TextStyle(
                     fontSize: 13,

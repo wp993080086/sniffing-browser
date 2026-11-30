@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../core/theme/app_bar.dart';
 import '../data/log_exporter.dart';
 import 'log_view_page.dart';
 
@@ -73,8 +74,8 @@ class _LogExportsPageState extends State<LogExportsPage> {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('导出记录', style: TextStyle(fontSize: 16)),
+      appBar: AppAppBar(
+        titleText: '导出记录',
         actions: <Widget>[
           IconButton(
             tooltip: '刷新',

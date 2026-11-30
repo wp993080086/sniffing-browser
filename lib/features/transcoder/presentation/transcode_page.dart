@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
+import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
@@ -41,8 +42,8 @@ class _TranscodePageState extends ConsumerState<TranscodePage> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('转换', style: TextStyle(fontSize: 17)),
+      appBar: AppAppBar(
+        titleText: '转换',
         actions: <Widget>[
           if (hasFinished)
             TextButton(

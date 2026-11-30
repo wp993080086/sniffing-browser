@@ -57,6 +57,9 @@ class _PressableScaleState extends State<PressableScale> {
       onPointerUp: (_) => _set(false),
       onPointerCancel: (_) => _set(false),
       child: GestureDetector(
+        // opaque：整块区域（含图标/文字周围的 Padding 空白）都可点。
+        // 默认 deferToChild 时只有非空子级响应，小按钮会显得"点不中"。
+        behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
         child: AnimatedScale(
