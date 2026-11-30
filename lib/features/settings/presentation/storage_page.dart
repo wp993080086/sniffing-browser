@@ -7,6 +7,7 @@ import '../../../app/providers.dart';
 import '../../../core/platform/storage_paths.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
@@ -48,7 +49,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
           persist: false,
         ),
       );
@@ -58,27 +59,13 @@ class _StoragePageState extends ConsumerState<StoragePage> {
     required String title,
     required String message,
     required String action,
-  }) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        // 默认整屏居中偏下观感（按钮区把视觉重心压低了），整体上移一点
-        alignment: const Alignment(0, -0.1),
-        title: Text(title),
-        content: Text(message),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(action),
-          ),
-        ],
-      ),
+  }) {
+    return showConfirmDialog(
+      context,
+      title: title,
+      content: message,
+      confirmText: action,
     );
-    return ok ?? false;
   }
 
   Future<void> _clean({bool temp = false, bool orphan = false}) async {

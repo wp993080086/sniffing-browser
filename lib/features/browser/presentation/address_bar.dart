@@ -132,7 +132,7 @@ class _AddressBarState extends ConsumerState<AddressBar> {
       ..showSnackBar(
         SnackBar(
           content: Text(added ? '已加入收藏' : '已取消收藏'),
-          duration: const Duration(seconds: 1),
+          duration: const Duration(seconds: 2),
         ),
       );
   }

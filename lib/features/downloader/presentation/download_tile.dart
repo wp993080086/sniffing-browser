@@ -254,6 +254,7 @@ class _Menu extends ConsumerWidget {
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert, size: 18),
       padding: EdgeInsets.zero,
+      position: PopupMenuPosition.under,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (task.status == DownloadStatus.running ||
             task.status == DownloadStatus.waitingNetwork ||
@@ -298,7 +299,12 @@ class _Menu extends ConsumerWidget {
                 : '转换引擎不可用，请重启应用后重试';
             messenger
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(hint)));
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(hint),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
             return;
           }
 
@@ -345,7 +351,12 @@ class _Menu extends ConsumerWidget {
             if (!await MediaExporter.openFile(path)) {
               messenger
                 ..hideCurrentSnackBar()
-                ..showSnackBar(const SnackBar(content: Text('没有找到能打开这个文件的应用')));
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text('没有找到能打开这个文件的应用'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
             }
           case 'share':
             final String? path = task.savedPath;
@@ -353,7 +364,12 @@ class _Menu extends ConsumerWidget {
             if (!await MediaExporter.shareFile(path)) {
               messenger
                 ..hideCurrentSnackBar()
-                ..showSnackBar(const SnackBar(content: Text('没有找到能分享这个文件的应用')));
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text('没有找到能分享这个文件的应用'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
             }
           case 'export':
             final ExportResult result = await ref
@@ -361,7 +377,12 @@ class _Menu extends ConsumerWidget {
                 .export(task.id);
             messenger
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(result.displayMessage)));
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(result.displayMessage),
+                  duration: const Duration(seconds: 2),
+                ),
+              );
           case 'remove':
             ref.read(downloadQueueProvider).remove(task.id);
         }

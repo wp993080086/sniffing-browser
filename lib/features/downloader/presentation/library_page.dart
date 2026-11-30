@@ -6,6 +6,7 @@ import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
@@ -194,27 +195,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Future<bool> _confirmDelete(int count) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text('删除 $count 项？', style: const TextStyle(fontSize: 16)),
-        content: const Text(
-          '会一并删除应用目录里的文件，已导出到相册 / 下载目录的副本不受影响。',
-          style: TextStyle(fontSize: 13, height: 1.5),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+    return showConfirmDialog(
+      context,
+      title: '删除 $count 项？',
+      content: '会一并删除应用目录里的文件，已导出到相册 / 下载目录的副本不受影响。',
+      confirmText: '删除',
     );
-    return ok ?? false;
   }
 
   void _toast(String message) {
@@ -395,6 +381,7 @@ class _LibraryTile extends ConsumerWidget {
           PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             tooltip: '更多操作',
+            position: PopupMenuPosition.under,
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
               const PopupMenuItem<String>(value: 'open', child: Text('打开')),
               if (PlatformInfo.current == AppPlatform.android)
@@ -413,19 +400,28 @@ class _LibraryTile extends ConsumerWidget {
                 case 'open':
                   if (path != null && !await MediaExporter.openFile(path)) {
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('没有找到能打开这个文件的应用')),
+                      const SnackBar(
+                        content: Text('没有找到能打开这个文件的应用'),
+                        duration: Duration(seconds: 2),
+                      ),
                     );
                   }
                 case 'share':
                   if (path != null && !await MediaExporter.shareFile(path)) {
                     messenger.showSnackBar(
-                      const SnackBar(content: Text('没有找到能分享这个文件的应用')),
+                      const SnackBar(
+                        content: Text('没有找到能分享这个文件的应用'),
+                        duration: Duration(seconds: 2),
+                      ),
                     );
                   }
                 case 'export':
                   final ExportResult result = await queue.export(task.id);
                   messenger.showSnackBar(
-                    SnackBar(content: Text(result.displayMessage)),
+                    SnackBar(
+                      content: Text(result.displayMessage),
+                      duration: const Duration(seconds: 2),
+                    ),
                   );
                 case 'remove':
                   queue.remove(task.id);
@@ -466,9 +462,12 @@ class _LibraryTile extends ConsumerWidget {
               if (path == null) return;
               if (!await MediaExporter.openFile(path)) {
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('没有找到能打开这个文件的应用')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('没有找到能打开这个文件的应用'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
               }
             },
       // 长按进多选：比先找「多选」按钮顺手，和系统文件管理器一致。

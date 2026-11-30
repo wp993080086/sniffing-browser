@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../downloader/data/download_queue.dart';
 import '../../downloader/domain/download_task.dart';
 import '../../downloader/domain/track_option.dart';
@@ -102,8 +103,18 @@ Future<void> downloadWithChoice(
   final _TrackChoice? choice = await showModalBottomSheet<_TrackChoice>(
     context: context,
     isScrollControlled: true,
-    builder: (BuildContext context) =>
-        _TrackSheet(video: video, audio: audio, subtitles: subtitles),
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    // 稿子 .drawer 外壳：fill-1 底、顶部圆角 22，和页签 / 资源面板一致。
+    builder: (BuildContext context) => Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : AppColors.fill1,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      child: _TrackSheet(video: video, audio: audio, subtitles: subtitles),
+    ),
   );
   if (choice == null || !context.mounted) return;
 
@@ -163,11 +174,24 @@ class _TrackSheetState extends State<_TrackSheet> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          // 稿子 .grabber：44×4 圆角条，和页签 / 资源面板的抽屉一致
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 10),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? scheme.outlineVariant : AppColors.borderStrong,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
             child: Text(

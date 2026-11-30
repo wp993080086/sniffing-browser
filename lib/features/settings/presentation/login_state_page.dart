@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/platform/webview_cookies.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
 
@@ -56,34 +57,19 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
           persist: false,
         ),
       );
   }
 
-  Future<bool> _confirm({
-    required String title,
-    required String message,
-  }) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('确认清除'),
-          ),
-        ],
-      ),
+  Future<bool> _confirm({required String title, required String message}) {
+    return showConfirmDialog(
+      context,
+      title: title,
+      content: message,
+      confirmText: '确认清除',
     );
-    return ok ?? false;
   }
 
   @override

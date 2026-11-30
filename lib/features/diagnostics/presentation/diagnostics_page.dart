@@ -222,7 +222,12 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('导出失败：$e')));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('导出失败：$e'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -240,7 +245,12 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final String text = await AppLog.instance.exportBundle();
     await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(const SnackBar(content: Text('日志已复制到剪贴板')));
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('日志已复制到剪贴板'),
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   void _clear() {

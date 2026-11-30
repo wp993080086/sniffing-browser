@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/bookmark_service.dart';
@@ -61,24 +62,13 @@ class BookmarkPage extends ConsumerWidget {
   }
 
   Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('清空收藏夹？'),
-        content: const Text('浏览记录不受影响。'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('清空'),
-          ),
-        ],
-      ),
+    final bool ok = await showConfirmDialog(
+      context,
+      title: '清空收藏夹？',
+      content: '浏览记录不受影响。',
+      confirmText: '清空',
     );
-    if (ok == true) ref.read(bookmarkProvider).clear();
+    if (ok) ref.read(bookmarkProvider).clear();
   }
 }
 

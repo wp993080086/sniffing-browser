@@ -250,7 +250,7 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
                 ? '已加入下载队列：${videos.first.displayName}'
                 : '已加入下载队列：${videos.length} 个视频',
           ),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
         ),
       );
   }

@@ -172,7 +172,12 @@ class _JobCard extends ConsumerWidget {
     if (!ok) {
       messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('没有找到能打开这个文件的应用')));
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('没有找到能打开这个文件的应用'),
+            duration: Duration(seconds: 2),
+          ),
+        );
     }
   }
 
@@ -719,6 +724,7 @@ class _Menu extends ConsumerWidget {
     // 稿子 .more-btn：32×32 透明底圆角钮，按下缩放 + fill-2 底。
     return PopupMenuButton<String>(
       tooltip: '更多操作',
+      position: PopupMenuPosition.under,
       padding: EdgeInsets.zero,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (job.status == TranscodeStatus.completed)
@@ -743,7 +749,12 @@ class _Menu extends ConsumerWidget {
             if (!ok) {
               messenger
                 ..hideCurrentSnackBar()
-                ..showSnackBar(const SnackBar(content: Text('没有找到能打开这个文件的应用')));
+                ..showSnackBar(
+                  const SnackBar(
+                    content: Text('没有找到能打开这个文件的应用'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
             }
           case 'cancel':
             queue.cancel(job.id);

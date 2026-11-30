@@ -171,7 +171,12 @@ class _LogViewPageState extends State<LogViewPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('日志已复制到剪贴板')));
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('日志已复制到剪贴板'),
+          duration: Duration(seconds: 2),
+        ),
+      );
   }
 
   Future<void> _share() async {
@@ -180,8 +185,11 @@ class _LogViewPageState extends State<LogViewPage> {
         : await MediaExporter.openFile(widget.path);
     if (!mounted) return;
     if (ok) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('没有可用的应用打开，文件在 ${widget.path}')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('没有可用的应用打开，文件在 ${widget.path}'),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 }

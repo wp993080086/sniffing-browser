@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/site_rule.dart';
@@ -44,24 +45,13 @@ class _SiteRulesPageState extends ConsumerState<SiteRulesPage> {
 
   /// 删除后静默落盘，不弹「已保存」提示。
   Future<void> _remove(SiteRule rule) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext context) => AlertDialog(
-        title: const Text('删除规则'),
-        content: Text('删除 ${rule.domain} 的规则后，该站点恢复用自动请求头。'),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
+    final bool ok = await showConfirmDialog(
+      context,
+      title: '删除规则',
+      content: '删除 ${rule.domain} 的规则后，该站点恢复用自动请求头。',
+      confirmText: '删除',
     );
-    if (!(ok ?? false)) return;
+    if (!ok) return;
     setState(() => _rules.remove(rule));
     await ref.read(appSettingsProvider).setSiteRules(_rules);
   }
@@ -449,9 +439,9 @@ class _EditPageState extends State<_EditPage> {
   void _done() {
     final String domain = _domain.text.trim().toLowerCase();
     if (domain.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('域名不能为空')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('域名不能为空'), duration: Duration(seconds: 2)),
+      );
       return;
     }
     final Map<String, String> headers = <String, String>{};
