@@ -2,26 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/constants/app_constants.dart';
-import '../providers/browser_tab.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../browser/providers/browser_tab.dart';
 import '../providers/tab_manager.dart';
+import 'design_icon.dart';
 
 /// 打开页签切换器。
 ///
 /// 用底部 Modal 而不是自定义浮层：返回手势关掉它由 Navigator 自己处理，
 /// 不用和浏览器的 PopScope 抢优先级。
+///
+/// 视觉 1:1 对照 design/mobile/tabs.html 的 `.drawer`：fill-1 底、顶部圆角
+/// 22、高度取页面总高度的 80%。
 Future<void> showTabSwitcher(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Theme.of(context).colorScheme.surface,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (BuildContext context) => const FractionallySizedBox(
-      heightFactor: 0.86,
-      child: _TabSwitcherSheet(),
+    backgroundColor: Colors.transparent,
+    builder: (BuildContext context) => Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.surfaceContainerLow
+            : AppColors.fill1,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      height: MediaQuery.of(context).size.height * 0.8,
+      child: const _TabSwitcherSheet(),
     ),
   );
 }
@@ -33,39 +40,91 @@ class _TabSwitcherSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final TabManager tabs = ref.watch(tabManagerProvider);
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color brand = isDark ? scheme.primary : AppColors.brand6;
 
     return Column(
       children: <Widget>[
+        // 稿子 .grabber：44×4 圆角条
+        Container(
+          margin: const EdgeInsets.only(top: 10),
+          width: 44,
+          height: 4,
+          decoration: BoxDecoration(
+            color: isDark ? scheme.outlineVariant : AppColors.borderStrong,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        // 稿子 .drawer-head：标题 + 计数 + 新建
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 2, 10, 6),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           child: Row(
             children: <Widget>[
-              const Text(
+              Text(
                 '页签',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? scheme.onSurface : AppColors.text1,
+                ),
               ),
               const SizedBox(width: 8),
               Text(
                 '${tabs.tabCount}',
-                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+                ),
               ),
               const Spacer(),
-              TextButton.icon(
-                onPressed: () => _createTab(context, ref),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('新建', style: TextStyle(fontSize: 13)),
-                style: TextButton.styleFrom(
-                  foregroundColor: scheme.primary,
-                  visualDensity: VisualDensity.compact,
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => _createTab(context, ref),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    spacing: 5,
+                    children: <Widget>[
+                      DesignIcon('plus', size: 16, color: brand),
+                      Text(
+                        '新建',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: brand,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
         ),
+        // 稿子 .tab-grid：两栏等高卡片，间距 12，底部留 24
         Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: _TabMasonry(tabs: tabs.tabs, activeId: tabs.activeId),
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              // 卡片内容固定（域名一行 + 名称一行 + 56px 预览块）。
+              // 160 = 上下 32 padding + 文本两行 + 间距 + 预览块，留出字体行高余量。
+              const double cardHeight = 160;
+              final double cardWidth = (constraints.maxWidth - 12) / 2;
+              return GridView.count(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                crossAxisCount: 2,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: cardWidth / cardHeight,
+                children: <Widget>[
+                  for (final BrowserTab tab in tabs.tabs)
+                    _TabCard(tab: tab, active: tab.id == tabs.activeId),
+                ],
+              );
+            },
           ),
         ),
       ],
@@ -79,7 +138,9 @@ class _TabSwitcherSheet extends ConsumerWidget {
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）'),
+            content: Text(
+              '页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）',
+            ),
             duration: const Duration(seconds: 2),
           ),
         );
@@ -89,186 +150,154 @@ class _TabSwitcherSheet extends ConsumerWidget {
   }
 }
 
-/// 两栏卡片瀑布流。
-///
-/// 不是等宽网格：标题一行、两行的卡片高度不同，逐个放进「当前较矮的那一列」，
-/// 两列底部才不会出现一条大缝。页签数量上限 20，纯 Column 堆叠够用，
-/// 也不需要为这一屏引入瀑布流依赖。
-class _TabMasonry extends StatelessWidget {
-  const _TabMasonry({required this.tabs, required this.activeId});
-
-  final List<BrowserTab> tabs;
-  final String activeId;
-
-  static const double _gap = 10;
-
-  @override
-  Widget build(BuildContext context) {
-    if (tabs.isEmpty) return const SizedBox.shrink();
-
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double columnWidth = (constraints.maxWidth - _gap) / 2;
-        final List<BrowserTab> left = <BrowserTab>[];
-        final List<BrowserTab> right = <BrowserTab>[];
-        double leftHeight = 0;
-        double rightHeight = 0;
-
-        for (final BrowserTab tab in tabs) {
-          final double height = cardHeight(tab, columnWidth);
-          if (leftHeight <= rightHeight) {
-            left.add(tab);
-            leftHeight += height + _gap;
-          } else {
-            right.add(tab);
-            rightHeight += height + _gap;
-          }
-        }
-
-        return SingleChildScrollView(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(child: _column(left, columnWidth)),
-              const SizedBox(width: _gap),
-              Expanded(child: _column(right, columnWidth)),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _column(List<BrowserTab> items, double width) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        for (final BrowserTab tab in items) ...<Widget>[
-          _TabCard(
-            tab: tab,
-            height: cardHeight(tab, width),
-            active: tab.id == activeId,
-          ),
-          const SizedBox(height: _gap),
-        ],
-      ],
-    );
-  }
-
-  static const TextStyle _titleStyle = TextStyle(
-    fontSize: 13,
-    height: 1.35,
-    fontWeight: FontWeight.w500,
-  );
-
-  /// 按标题实际折行数算卡片高度，两列分配才能对齐。
-  static double cardHeight(BrowserTab tab, double width) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: tab.displayTitle, style: _titleStyle),
-      maxLines: 2,
-      textDirection: TextDirection.ltr,
-      ellipsis: '…',
-    )..layout(maxWidth: (width - 40).clamp(40, double.infinity));
-    final int lines = painter.computeLineMetrics().length.clamp(1, 2);
-    painter.dispose();
-    return 56 + lines * 18;
-  }
-}
-
 /// 没有 title 时退回一句占位，不要拿域名再显示一遍 —— 上面那行已经写了。
 String _title(BrowserTab tab) {
-  // 起始页的「标题」就是应用名：它不是网页，拿 host 或「新页签」都不合适。
-  if (tab.pinned) return AppConstants.appName;
   final String title = tab.page.title.trim();
   if (title.isNotEmpty) return title;
   return tab.displayHost.isEmpty ? '新页签' : '未命名页面';
 }
 
+/// 页签卡片，对应稿子 `.tab-card`：圆角 16、1.5px 描边、白底；
+/// 激活态 brand-1 底 + brand-5 描边 + 3px 光环。
+/// 起始页是 `.fixed` 变体：图标 + 文案居中，没有关闭键。
 class _TabCard extends ConsumerWidget {
-  const _TabCard({
-    required this.tab,
-    required this.height,
-    required this.active,
-  });
+  const _TabCard({required this.tab, required this.active});
 
   final BrowserTab tab;
-  final double height;
   final bool active;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color brand = isDark ? scheme.primary : AppColors.brand5;
 
-    return GestureDetector(
+    return InkWell(
       onTap: () {
         ref.read(tabManagerProvider).activateTab(tab.id);
         Navigator.of(context).pop();
       },
       child: Container(
-        height: height,
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: active
-              ? scheme.primaryContainer
-              : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(14),
-          border: active
-              ? Border.all(color: scheme.primary, width: 1.5)
-              : Border.all(color: Colors.transparent, width: 1.5),
+              ? (isDark ? scheme.primaryContainer : AppColors.brand1)
+              : (isDark ? scheme.surfaceContainerHighest : Colors.white),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: active
+                ? brand
+                : (isDark ? scheme.outline : AppColors.border),
+            width: 1.5,
+          ),
+          boxShadow: active
+              ? const <BoxShadow>[
+                  // 稿子 .tab-card.on: 0 0 0 3px rgba(117,121,255,.12)
+                  BoxShadow(color: Color(0x1F7579FF), spreadRadius: 3),
+                ]
+              : null,
         ),
         child: Stack(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 30, 9),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    tab.pinned
-                        ? '起始页'
-                        : (tab.displayHost.isEmpty
-                              ? '起始页'
-                              : tab.displayHost),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10,
-                      height: 1.4,
-                      color: scheme.onSurfaceVariant,
+            Positioned.fill(
+              child: tab.pinned
+                  // 起始页：固定不可关闭，图标 + 文案居中
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 8,
+                      children: <Widget>[
+                        DesignIcon('home', size: 26, color: brand),
+                        Text(
+                          '主页',
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? scheme.onSurface
+                                : AppColors.text1,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 8,
+                      children: <Widget>[
+                        Text(
+                          tab.displayHost.isEmpty ? '新页签' : tab.displayHost,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.4,
+                            color: isDark
+                                ? scheme.onSurfaceVariant
+                                : AppColors.text3,
+                          ),
+                        ),
+                        Text(
+                          _title(tab),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.4,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? scheme.onSurface
+                                : AppColors.text1,
+                          ),
+                        ),
+                        const Spacer(),
+                        // 稿子 .preview：56px 渐变浅底预览块
+                        Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: <Color>[
+                                Color(0x14B224EF),
+                                Color(0x147579FF),
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark
+                                  ? scheme.outlineVariant
+                                  : AppColors.brand2,
+                            ),
+                          ),
+                          child: Center(
+                            child: DesignIcon('film', size: 22, color: brand),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Flexible(
-                    child: Text(
-                      _title(tab),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        height: 1.35,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ),
             // 起始页没有关闭键：它是浏览器的一部分，不是用户开的窗口。
             if (!tab.pinned)
               Positioned(
-                top: -4,
-                right: -4,
+                top: 0,
+                right: 0,
                 child: IconButton(
                   tooltip: '关闭页签',
-                  iconSize: 15,
+                  icon: DesignIcon(
+                    'close',
+                    size: 18,
+                    color: isDark
+                        ? scheme.onSurfaceVariant
+                        : AppColors.text3,
+                  ),
+                  onPressed: () =>
+                      ref.read(tabManagerProvider).closeTab(tab.id),
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
                     minWidth: 32,
                     minHeight: 32,
                   ),
-                  icon: Icon(Icons.close, color: scheme.onSurfaceVariant),
-                  onPressed: () =>
-                      ref.read(tabManagerProvider).closeTab(tab.id),
                 ),
               ),
           ],

@@ -35,25 +35,24 @@ void main() {
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
 
-    // 起始页卡片 + 网页页签卡片，都渲染出来了。
-    expect(find.text('起始页'), findsOneWidget);
-    expect(find.text('嗅探浏览器'), findsOneWidget);
+    // 起始页卡片（固定，按设计稿叫「主页」）+ 网页页签卡片，都渲染出来了。
+    expect(find.text('主页'), findsOneWidget);
     expect(find.text('example.com'), findsOneWidget);
     expect(find.text('未命名页面'), findsOneWidget);
     // 头部的计数只算网页页签。
     expect(find.text('1'), findsWidgets);
 
     // 两栏：两张卡片不在同一列。
-    final double homeX = tester.getCenter(find.text('起始页')).dx;
+    final double homeX = tester.getCenter(find.text('主页')).dx;
     final double siteX = tester.getCenter(find.text('example.com')).dx;
     expect((homeX - siteX).abs(), greaterThan(40));
 
-    await tester.tap(find.text('起始页'));
+    await tester.tap(find.text('主页'));
     await tester.pumpAndSettle();
 
     expect(tabs.activeId, home.id);
     // 选中后面板自动关闭。
-    expect(find.text('起始页'), findsNothing);
+    expect(find.text('主页'), findsNothing);
   });
 
   testWidgets('卡片上的叉能关掉页签，面板不关', (WidgetTester tester) async {
