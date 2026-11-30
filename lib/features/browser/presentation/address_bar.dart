@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../providers/tab_manager.dart';
+import 'design_icon.dart';
 
-/// 顶栏第一层：后退 / 前进 / 地址栏 / 刷新（加载中变停止）。
+/// 顶栏第一层：后退 / 前进 / 地址胶囊 / 收藏 / 刷新（加载中变停止）。
 ///
+/// 视觉 1:1 对照 design/mobile/browser.html 的 `.toolbar` 第一行。
 /// 搜索引擎和功能入口在第二层（`browser_header.dart`），
 /// 这里只留导航与输入，地址栏才能拿到足够宽度。
 class AddressBar extends ConsumerStatefulWidget {
@@ -28,12 +31,17 @@ class _AddressBarState extends ConsumerState<AddressBar> {
       text: ref.read(tabManagerProvider).currentUrl,
     );
     _focusNode = FocusNode();
+    // 胶囊的聚焦态（白底 + 品牌描边 + 光环）要跟着焦点刷新
+    _focusNode.addListener(_refreshPill);
   }
+
+  void _refreshPill() => setState(() {});
 
   @override
   void dispose() {
-    _textController.dispose();
+    _focusNode.removeListener(_refreshPill);
     _focusNode.dispose();
+    _textController.dispose();
     super.dispose();
   }
 
@@ -49,6 +57,11 @@ class _AddressBarState extends ConsumerState<AddressBar> {
         .watch(bookmarkProvider)
         .contains(browser.currentUrl);
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // 稿子 token；深色下退回主题 scheme
+    final Color idle = isDark ? scheme.onSurfaceVariant : AppColors.text2;
+    final Color brand = isDark ? scheme.primary : AppColors.brand6;
 
     // 页面跳转后同步地址栏，但用户正在输入时不打断。
     ref.listen<TabManager>(tabManagerProvider, (
@@ -60,73 +73,44 @@ class _AddressBarState extends ConsumerState<AddressBar> {
       }
     });
 
+    // 稿子 .tb-row：按钮间距 4px
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 6, 4, 2),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: Row(
+        spacing: 4,
         children: <Widget>[
           _NavButton(
-            icon: Icons.arrow_back_ios_new,
+            icon: 'chevron-left',
             tooltip: '后退',
+            color: idle,
             onPressed: browser.canGoBack ? () => browser.goBack() : null,
           ),
           _NavButton(
-            icon: Icons.arrow_forward_ios,
+            icon: 'chevron-right',
             tooltip: '前进',
+            color: idle,
             onPressed: browser.canGoForward ? () => browser.goForward() : null,
           ),
           Expanded(
-            child: Container(
-              height: 36,
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: TextField(
-                controller: _textController,
-                focusNode: _focusNode,
-                textInputAction: TextInputAction.go,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                style: const TextStyle(fontSize: 13),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
-                  ),
-                  hintText: '输入网址或搜索词',
-                  hintStyle: TextStyle(
-                    fontSize: 13,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  prefixIcon: Icon(
-                    _secure(browser.currentUrl)
-                        ? Icons.lock_outline
-                        : Icons.language,
-                    size: 14,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 30,
-                    minHeight: 30,
-                  ),
-                ),
-                onSubmitted: _submit,
-              ),
+            child: _UrlPill(
+              controller: _textController,
+              focusNode: _focusNode,
+              focused: _focusNode.hasFocus,
+              isDark: isDark,
+              secure: _secure(browser.currentUrl),
+              onSubmit: _submit,
             ),
           ),
-          // 收藏入口放这里而不是第二层：第二层已经挤了引擎、页签、下载、诊断，
-          // 再加一个 320 宽就要溢出；地址栏是 Expanded，吞得下这一个图标。
           _NavButton(
-            icon: bookmarked ? Icons.star : Icons.star_border,
+            icon: bookmarked ? 'star-fill' : 'star',
             tooltip: bookmarked ? '取消收藏' : '收藏当前页',
-            color: bookmarked ? scheme.primary : null,
+            color: bookmarked ? brand : idle,
             onPressed: browser.currentUrl.isEmpty ? null : () => _toggleStar(),
           ),
           _NavButton(
-            icon: browser.isLoading ? Icons.close : Icons.refresh,
+            icon: browser.isLoading ? 'close' : 'refresh',
             tooltip: browser.isLoading ? '停止' : '刷新',
+            color: idle,
             onPressed: browser.isLoading
                 ? () => browser.stopLoading()
                 : () => browser.reload(),
@@ -156,25 +140,101 @@ class _AddressBarState extends ConsumerState<AddressBar> {
   bool _secure(String url) => url.startsWith('https://');
 }
 
+/// 地址胶囊，对应稿子 `.url-pill`：40px 高、全圆角、fill-2 底；
+/// 聚焦换白底 + brand-4 描边 + 3px 光环。
+class _UrlPill extends StatelessWidget {
+  const _UrlPill({
+    required this.controller,
+    required this.focusNode,
+    required this.focused,
+    required this.isDark,
+    required this.secure,
+    required this.onSubmit,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool focused;
+  final bool isDark;
+  final bool secure;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color hint = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(
+        color: isDark
+            // 深色没有「换白底」这一说，聚焦只换描边
+            ? scheme.surfaceContainerHighest
+            : (focused ? Colors.white : AppColors.fill2),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: focused
+              ? AppColors.brand4
+              : (isDark ? scheme.outline : Colors.transparent),
+        ),
+        boxShadow: focused
+            ? const <BoxShadow>[
+                // 稿子 :focus-within: 0 0 0 3px rgba(117,121,255,.14)
+                BoxShadow(color: Color(0x247579FF), spreadRadius: 3),
+              ]
+            : null,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        children: <Widget>[
+          DesignIcon(secure ? 'lock' : 'globe', size: 16, color: hint),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              textInputAction: TextInputAction.go,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              style: const TextStyle(fontSize: 13),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(vertical: 9),
+                hintText: '输入网址或搜索词',
+                hintStyle: TextStyle(fontSize: 13, color: hint),
+              ),
+              onSubmitted: onSubmit,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 第一层的导航按钮，对应稿子 `.tb-btn`：36×36、圆角 12、图标 20。
 class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.icon,
     required this.tooltip,
+    required this.color,
     this.onPressed,
-    this.color,
   });
 
-  final IconData icon;
+  final String icon;
   final String tooltip;
+  final Color color;
   final VoidCallback? onPressed;
-
-  /// 覆盖图标颜色。收藏星标要用主题色标出「已收藏」。
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: Icon(icon, size: 17, color: color),
+      icon: DesignIcon(
+        icon,
+        size: 20,
+        color: onPressed == null ? color.withValues(alpha: 0.4) : color,
+      ),
       tooltip: tooltip,
       // 导航按钮不抢焦点，但也不能让地址栏继续占着焦点（键盘糊在网页上）。
       onPressed: onPressed == null

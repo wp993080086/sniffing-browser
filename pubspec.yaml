@@ -14,6 +14,9 @@ dependencies:
   # 状态管理：应用级 ChangeNotifierProvider + 任务级 ValueNotifier
   flutter_riverpod: ^2.6.1
 
+  # 渲染 assets/icons/ 下的设计稿 SVG 图标
+  flutter_svg: ^2.0.0
+
   # WebView —— 三端共用
   # 注意：跑鸿蒙时必须换成 CPF-Flutter 的 ohos 分支，见文末注释
   flutter_inappwebview: ^6.1.5

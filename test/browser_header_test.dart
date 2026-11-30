@@ -38,7 +38,8 @@ void main() {
 
     // 第二层
     expect(find.text('百度'), findsOneWidget);
-    expect(find.text('下载'), findsOneWidget);
+    // 设计稿复刻后第二行只有图标，入口改用 tooltip 定位。
+    expect(find.byTooltip('下载队列'), findsOneWidget);
     expect(find.byTooltip('设置'), findsOneWidget);
     // 日志只留「设置 → 排查」一个入口，顶栏不再有虫形图标。
     expect(find.byTooltip('诊断日志'), findsNothing);
@@ -51,7 +52,7 @@ void main() {
 
     final Offset field = tester.getCenter(find.byType(TextField));
     final Offset engine = tester.getCenter(find.text('百度'));
-    final Offset download = tester.getCenter(find.text('下载'));
+    final Offset download = tester.getCenter(find.byTooltip('下载队列'));
 
     // 功能入口整体在地址栏下方，且引擎与下载同一行。
     expect(engine.dy, greaterThan(field.dy));
@@ -72,6 +73,6 @@ void main() {
     await _pumpHeader(tester, const Size(320, 640));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('下载'), findsOneWidget);
+    expect(find.byTooltip('下载队列'), findsOneWidget);
   });
 }

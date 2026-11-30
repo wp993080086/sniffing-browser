@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../downloader/presentation/download_page.dart';
 import '../../settings/presentation/settings_page.dart';
 import '../providers/tab_manager.dart';
 import 'address_bar.dart';
+import 'design_icon.dart';
 import 'tab_switcher.dart';
 
 /// 顶栏，两层。
@@ -14,6 +16,8 @@ import 'tab_switcher.dart';
 /// 第一层是导航与输入（后退 / 前进 / 地址栏 / 刷新），第二层是「能干什么」
 /// （搜索引擎、下载、设置）。分开的理由很实际：以前全塞在 52px 的
 /// AppBar 里，地址栏只剩一半宽度，功能按钮还得跟标题抢位置。
+///
+/// 视觉 1:1 对照 design/mobile/browser.html 的 `.toolbar`。
 ///
 /// 日志入口不在这里：它和「设置 → 排查」是同一个页面，留两个入口只会让人
 /// 猜哪个才是正路。
@@ -53,7 +57,7 @@ class BrowserHeader extends ConsumerWidget {
               ),
               Container(
                 height: 1,
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
+                color: isDark ? scheme.outlineVariant : AppColors.border,
               ),
             ],
           ),
@@ -63,14 +67,17 @@ class BrowserHeader extends ConsumerWidget {
   }
 }
 
+/// 第二行：引擎切换 + 盾牌 / 页签 / 下载 / 设置。
+/// 稿子 `.tb-row`：上边距 4px，左右 16，底部 8，按钮间距 4px。
 class _ToolbarRow extends StatelessWidget {
   const _ToolbarRow();
 
   @override
   Widget build(BuildContext context) {
     return const Padding(
-      padding: EdgeInsets.fromLTRB(8, 0, 6, 4),
+      padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
+        spacing: 4,
         children: <Widget>[
           _EngineButton(),
           Spacer(),
@@ -85,6 +92,9 @@ class _ToolbarRow extends StatelessWidget {
 }
 
 /// 搜索引擎切换。放在第二层最左：它影响的是「输入会被当成什么」，属于功能而非导航。
+///
+/// 对应稿子 `.engine-chip`（描边胶囊）+ `.engine-menu`（150px 下拉，
+/// 选中项 brand-1 底 + 右侧勾）。
 class _EngineButton extends ConsumerWidget {
   const _EngineButton();
 
@@ -92,44 +102,83 @@ class _EngineButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final SearchEngine engine = ref.watch(tabManagerProvider).searchEngine;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color brand = isDark ? scheme.primary : AppColors.brand6;
 
     return PopupMenuButton<SearchEngine>(
       tooltip: '切换搜索引擎',
       padding: EdgeInsets.zero,
       position: PopupMenuPosition.under,
+      elevation: 8,
+      color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: isDark ? scheme.outline : AppColors.border),
+      ),
+      // 稿子 .engine-menu 宽 150px
+      constraints: const BoxConstraints(minWidth: 150),
       onSelected: (SearchEngine value) =>
           ref.read(tabManagerProvider).setSearchEngine(value),
       itemBuilder: (BuildContext context) => <PopupMenuEntry<SearchEngine>>[
         for (final SearchEngine item in SearchEngine.values)
           PopupMenuItem<SearchEngine>(
             value: item,
-            child: Text(item.label, style: const TextStyle(fontSize: 13)),
+            height: 38,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: item == engine
+                    ? (isDark ? scheme.primaryContainer : AppColors.brand1)
+                    : null,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Text(
+                    item.label,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: item == engine
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                      color: item == engine
+                          ? brand
+                          : (isDark ? scheme.onSurface : AppColors.text1),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (item == engine)
+                    DesignIcon('check', size: 15, color: brand),
+                ],
+              ),
+            ),
           ),
       ],
       child: Container(
-        padding: const EdgeInsets.fromLTRB(9, 5, 5, 5),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(10),
+          color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark ? scheme.outline : AppColors.borderStrong,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(Icons.manage_search, size: 15, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 5),
+            DesignIcon('search', size: 14, color: brand),
+            const SizedBox(width: 6),
             Text(
               engine.label,
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: scheme.onSurfaceVariant,
+                color: isDark ? scheme.onSurface : AppColors.text1,
               ),
             ),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 16,
-              color: scheme.onSurfaceVariant,
-            ),
+            const SizedBox(width: 6),
+            DesignIcon('chev-down', size: 14, color: brand),
           ],
         ),
       ),
@@ -153,7 +202,8 @@ class _RedirectGuardButton extends ConsumerWidget {
     final TabManager tabs = ref.watch(tabManagerProvider);
     final bool on = tabs.blockAutoRedirect;
     return _BarButton(
-      icon: on ? Icons.shield : Icons.shield_outlined,
+      // 稿子激活态用实心盾（shield-fill）
+      icon: on ? 'shield-fill' : 'shield',
       tooltip: on ? '脚本跳转在后台页签打开（点击关闭）' : '脚本跳转在当前页打开（点击开启）',
       highlighted: on,
       onTap: () {
@@ -172,7 +222,7 @@ class _RedirectGuardButton extends ConsumerWidget {
   }
 }
 
-/// 页签入口。显示的是页签总数，点击打开两栏瀑布流选择器。
+/// 页签入口。点击打开两栏瀑布流选择器。
 class _TabsButton extends ConsumerWidget {
   const _TabsButton();
 
@@ -180,10 +230,7 @@ class _TabsButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final int count = ref.watch(tabManagerProvider).tabCount;
     return _BarButton(
-      icon: Icons.filter_none,
-      // 起始页不算页签，所以只有它开着的时候数字是 0 —— 这时候不显示数字，
-      // 免得顶栏上挂一个「0」看着像出错。
-      label: count == 0 ? null : '$count',
+      icon: 'tabs',
       tooltip: '页签（$count 个）',
       onTap: () => showTabSwitcher(context),
     );
@@ -197,8 +244,7 @@ class _DownloadButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final int active = ref.watch(downloadQueueProvider).activeCount;
     return _BarButton(
-      icon: Icons.download_outlined,
-      label: '下载',
+      icon: 'download',
       count: active,
       highlighted: active > 0,
       tooltip: active > 0 ? '下载队列（$active 个进行中）' : '下载队列',
@@ -211,15 +257,14 @@ class _DownloadButton extends ConsumerWidget {
   }
 }
 
-/// 设置入口。图标不带文字：第二层已经排了四个按钮，再加一个带文字的
-/// 会在 360dp 宽的机器上挤爆。
+/// 设置入口。
 class _SettingsButton extends StatelessWidget {
   const _SettingsButton();
 
   @override
   Widget build(BuildContext context) {
     return _BarButton(
-      icon: Icons.settings_outlined,
+      icon: 'settings',
       tooltip: '设置',
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -230,7 +275,7 @@ class _SettingsButton extends StatelessWidget {
   }
 }
 
-/// 第二层统一的按钮样式：图标 + 可选文字 + 可选计数胶囊。
+/// 第二层统一的按钮样式，对应稿子 `.tb-btn`：36×36、圆角 12、图标 20。
 ///
 /// 用自绘而不是 IconButton：IconButton 的最小点按区 48px，一排四个会把
 /// 第二层撑得比第一层还高，看起来比原来更乱。
@@ -239,74 +284,66 @@ class _BarButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.label,
     this.count,
     this.highlighted = false,
   });
 
-  final IconData icon;
+  final String icon;
   final String tooltip;
   final VoidCallback onTap;
-  final String? label;
   final int? count;
   final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    // 稿子高亮色 .hl 是 brand-6；深色下太暗，换主题主色
     final Color foreground = highlighted
-        ? scheme.primary
-        : scheme.onSurfaceVariant;
+        ? (isDark ? scheme.primary : AppColors.brand6)
+        : (isDark ? scheme.onSurfaceVariant : AppColors.text2);
     final int? badge = count;
-    final String? text = label;
 
     return Tooltip(
       message: tooltip,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         // 点顶栏任何按钮都不该让地址栏继续占着焦点，否则键盘会一直糊在网页上。
         onTap: () {
           FocusManager.instance.primaryFocus?.unfocus();
           onTap();
         },
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Stack(
+            alignment: Alignment.center,
             children: <Widget>[
-              Icon(icon, size: 17, color: foreground),
-              if (text != null) ...<Widget>[
-                const SizedBox(width: 5),
-                Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: foreground,
-                  ),
-                ),
-              ],
-              if (badge != null && badge > 0) ...<Widget>[
-                const SizedBox(width: 5),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  constraints: const BoxConstraints(minWidth: 16),
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    badge > 99 ? '99+' : '$badge',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 10,
-                      height: 1.5,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onPrimary,
+              DesignIcon(icon, size: 20, color: foreground),
+              // 稿子里没有角标；有进行中任务时才挂一个，平时与稿子一致。
+              if (badge != null && badge > 0)
+                Positioned(
+                  right: 0,
+                  top: 3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    constraints: const BoxConstraints(minWidth: 15),
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      badge > 99 ? '99+' : '$badge',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 9,
+                        height: 1.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onPrimary,
+                      ),
                     ),
                   ),
                 ),
-              ],
             ],
           ),
         ),
