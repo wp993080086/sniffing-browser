@@ -50,6 +50,14 @@ dev_dependencies:
 flutter_launcher_icons:
   image_path: design/logo/app_logo.png
   android: true
+  # Android 8.0+ 的 adaptive icon：不配的话桌面把 PNG 当前景缩进圆形容器，
+  # 图标会比别的应用小一圈且边缘透出透明。前景/背景用同一张图——
+  # 前景四角（圆角方块外的透明区）由背景同图兜底，颜色无缝衔接。
+  adaptive_icon_background: "design/logo/app_logo.png"
+  adaptive_icon_foreground: "design/logo/app_logo.png"
+  # 注意：工具生成的 mipmap-anydpi-v26/ic_launcher.xml 默认给前景套 16%
+  # inset，会让内容偏小且与背景（同图不同缩放）产生一圈渐变错位；已手动
+  # 去掉该 inset。若日后重跑 dart run flutter_launcher_icons，需重新去掉。
 
 flutter:
   uses-material-design: true

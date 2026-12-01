@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 前景不加 inset：前景/背景用同一张图，去掉缩放差异后两图层完全
+     对齐，透明角由背景兜底；默认的 16% inset 会让内容偏小并产生
+     一圈渐变错位（dart run flutter_launcher_icons 会重新生成本文件）。 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@drawable/ic_launcher_background"/>
+  <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+</adaptive-icon>
