@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- 启动窗口背景的默认兜底版本。同名资源同时存在 drawable-v21/（浅色）
+     与 drawable-night/（深色）两个变体；不能只留限定符变体——部分 ROM
+     的资源解析组合下会报 Resources$NotFoundException（debug 启动即崩，
+     VM Service 连不上就是这个引起的）。三个文件内容保持一致。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/white" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/launch_surface_light" />
+    <!-- 72dp logo：垂直位置对齐首页 logo（推导见 drawable-v21 同名文件） -->
+    <item
+        android:width="72dp"
+        android:height="72dp"
+        android:gravity="center"
+        android:top="-104dp">
         <bitmap
-            android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:gravity="fill"
+            android:src="@drawable/ic_splash_logo"/>
+    </item>
 </layer-list>
