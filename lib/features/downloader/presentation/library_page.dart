@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_card.dart';
 import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/popup_menu.dart';
@@ -13,6 +14,7 @@ import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../../sniffer/domain/media_type.dart';
+import 'file_icon.dart';
 import '../data/download_queue.dart';
 import '../domain/download_task.dart';
 import '../domain/download_status.dart';
@@ -284,35 +286,27 @@ class _Group extends StatelessWidget {
             ),
           ),
         ),
-        for (final (int i, DownloadTask task) in tasks.indexed) ...<Widget>[
-          if (i > 0)
-            Divider(
-              height: 1,
-              indent: 52,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? scheme.outlineVariant
-                  : AppColors.border,
-            ),
+        for (final DownloadTask task in tasks)
+          // 卡片自带描边和间距，行式列表的分隔线不再需要。
           _LibraryTile(
             task: task,
-            group: group,
             selected: selected.contains(task.id),
             selecting: selecting,
             onToggle: onToggle,
             onDelete: onDelete,
           ),
-        ],
       ],
     );
   }
 }
 
-/// 稿子 `.file-item`：彩色图标块 + 名称/元信息行 + 更多按钮。
+/// 稿子下载库任务卡（与 download-tasks.html `.dl-card` 同款）：AppCard 壳 +
+/// 彩色图标块 + 名称/元信息行 + 更多按钮。下载库都是已完成的产物，不需要
+/// 任务卡那种状态徽章。
 /// 多选态保留原有的勾选圆圈入口。
 class _LibraryTile extends ConsumerWidget {
   const _LibraryTile({
     required this.task,
-    required this.group,
     required this.selected,
     required this.selecting,
     required this.onToggle,
@@ -320,7 +314,6 @@ class _LibraryTile extends ConsumerWidget {
   });
 
   final DownloadTask task;
-  final LibraryGroup group;
   final bool selected;
   final bool selecting;
   final void Function(String id) onToggle;
@@ -331,7 +324,6 @@ class _LibraryTile extends ConsumerWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final String size = FormatUtil.bytes(task.totalBytes);
-    final _FileIconStyle iconStyle = _iconStyleFor(group);
 
     final Widget row = Row(
       spacing: 12,
@@ -343,7 +335,10 @@ class _LibraryTile extends ConsumerWidget {
             color: selected ? scheme.primary : scheme.outline,
           )
         else
-          _FileIcon(style: iconStyle),
+          FileIcon(
+            style: fileIconStyleFor(task.type),
+            thumbnailPath: task.type == MediaType.image ? task.savedPath : null,
+          ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,10 +354,12 @@ class _LibraryTile extends ConsumerWidget {
                   color: isDark ? scheme.onSurface : AppColors.text1,
                 ),
               ),
+              // 稿子 .f-meta：大小 · 格式 · 时间。
               Text(
                 [
                   if (size.isNotEmpty) size,
                   task.container?.toUpperCase() ?? '',
+                  FormatUtil.clock(task.createdAt),
                 ].where((String s) => s.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -470,64 +467,8 @@ class _LibraryTile extends ConsumerWidget {
       // 长按进多选：比先找「多选」按钮顺手，和系统文件管理器一致。
       onLongPress: () => onToggle(task.id),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: row,
-      ),
-    );
-  }
-}
-
-/// 类型图标块的配色，对应稿子 .f-icon 的 purple / violet / green / blue。
-class _FileIconStyle {
-  const _FileIconStyle(this.background, this.icon, this.iconName);
-
-  final Color background;
-  final Color icon;
-  final String iconName;
-}
-
-_FileIconStyle _iconStyleFor(LibraryGroup group) {
-  switch (group) {
-    case LibraryGroup.video:
-      return _FileIconStyle(AppColors.brand1, AppColors.brand5, 'film');
-    case LibraryGroup.audio:
-      return _FileIconStyle(
-        AppColors.accent1,
-        const Color(0xFF9A16D8),
-        'music',
-      );
-    case LibraryGroup.image:
-      return _FileIconStyle(AppColors.successBg, AppColors.success, 'image');
-    case LibraryGroup.other:
-      return _FileIconStyle(AppColors.infoBg, AppColors.info, 'file');
-  }
-}
-
-/// 44×44 彩色图标块，对应稿子 `.f-icon`。
-class _FileIcon extends StatelessWidget {
-  const _FileIcon({required this.style});
-
-  final _FileIconStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: isDark
-            ? Theme.of(context).colorScheme.surfaceContainerHighest
-            : style.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark
-              ? Theme.of(context).colorScheme.outlineVariant
-              : style.icon.withValues(alpha: 0.22),
-        ),
-      ),
-      child: Center(
-        child: DesignIcon(style.iconName, size: 21, color: style.icon),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: AppCard(child: row),
       ),
     );
   }

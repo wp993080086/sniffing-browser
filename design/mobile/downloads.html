@@ -6,16 +6,22 @@
 <title>移动端 · 下载库</title>
 <link rel="stylesheet" href="base.css">
 <style>
-/* 页面专属：下载库（结构对照 下载库.jpg 空态 + 合理推断的有值列表） */
+/* 页面专属：下载库（结构对照 下载库.jpg 空态 + 合理推断的有值列表）。
+   下载页（任务卡片）已拆为独立稿 download-tasks.html；
+   有值列表卡片与任务卡同款（.dl-card），但都是已完成产物，不放状态徽章 */
 .search-wrap { padding:var(--sp-4) var(--sp-4) var(--sp-2); }
-/* 文件列表 */
+/* 文件列表：卡片样式与 download-tasks.html .dl-card 一致 */
 .file-list { padding:6px 16px 90px; }
-.file-item {
-  display:flex; align-items:center; gap:12px; padding:14px 0; position:relative; cursor:pointer;
+.file-card {
+  background:var(--white); border:1px solid var(--border); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-1); padding:var(--sp-4); margin-top:var(--sp-3); cursor:pointer;
+  box-sizing:border-box; position:relative;
+  display:flex; align-items:center;
   transition:transform var(--dur-fast) var(--ease);
 }
-.file-item:active { transform:scale(.985); }
-.file-item + .file-item::before { content:""; position:absolute; top:0; left:52px; right:0; height:1px; background:var(--border); }
+.file-card:active { transform:scale(.98); }
+/* 三段布局：左图标块固定、中 f-main 占满、右 more 固定 */
+.f-top { flex:1; min-width:0; display:flex; gap:12px; align-items:center; }
 .f-icon {
   border:1px solid color-mix(in srgb, currentColor 22%, transparent);
   width:44px; height:44px; border-radius:var(--radius-md); flex-shrink:0;
@@ -28,7 +34,7 @@
 .f-icon.blue   { background:var(--info-bg); color:var(--info); }
 .f-main { flex:1; min-width:0; }
 .f-name { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.f-meta { font-size:11px; color:var(--text-3); margin-top:3px; display:flex; gap:8px; align-items:center; }
+.f-meta { font-size:11px; color:var(--text-3); margin-top:10px; display:flex; gap:8px; align-items:center; }
 .more-btn {
   width:36px; height:36px; border:none; border-radius:var(--radius-md); cursor:pointer; flex-shrink:0;
   background:transparent; color:var(--text-2);
@@ -53,9 +59,10 @@
   <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 20.5"/></symbol>
   <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.2" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.8" r="1.4"/></symbol>
   <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.2 12.3l2.6 2.6 5-5.6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5"/><path d="M12 16.4v.1"/></symbol>
 </defs></svg>
 
-<div class="page-title">移动端设计稿 · <b>下载库</b> · 布局对照「下载库.jpg」</div>
+<div class="page-title">移动端设计稿 · <b>下载库</b> · 对照「下载库.jpg」；下载页（任务卡片）见 download-tasks.html</div>
 
 <div class="frames">
   <!-- 空态（1:1 对照截屏） -->
@@ -111,43 +118,53 @@
       </div>
       <div class="page-body">
         <div class="file-list">
-          <div class="file-item rise">
-            <div class="f-icon purple"><svg><use href="#i-film"/></svg></div>
-            <div class="f-main">
-              <div class="f-name">episode-03-final-1080p.mp4</div>
-              <div class="f-meta"><span class="tag ok">已入库</span><span>356.2 MB</span><span>今天 14:22</span></div>
+          <div class="file-card rise">
+            <div class="f-top">
+              <div class="f-icon purple"><svg><use href="#i-film"/></svg></div>
+              <div class="f-main">
+                <div class="f-name">episode-03-final-1080p.mp4</div>
+                <div class="f-meta"><span>356.2 MB</span><span>今天 14:22</span></div>
+              </div>
             </div>
             <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
           </div>
-          <div class="file-item rise">
-            <div class="f-icon violet"><svg><use href="#i-music"/></svg></div>
-            <div class="f-main">
-              <div class="f-name">lecture-recording.mp3</div>
-              <div class="f-meta"><span class="tag ok">已入库</span><span>48.2 MB</span><span>今天 14:22</span></div>
+          <div class="file-card rise">
+            <div class="f-top">
+              <div class="f-icon violet"><svg><use href="#i-music"/></svg></div>
+              <div class="f-main">
+                <div class="f-name">lecture-recording.mp3</div>
+                <div class="f-meta"><span>48.2 MB</span><span>今天 14:22</span></div>
+              </div>
             </div>
             <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
           </div>
-          <div class="file-item rise">
-            <div class="f-icon purple"><svg><use href="#i-film"/></svg></div>
-            <div class="f-main">
-              <div class="f-name">episode-02-final-1080p.mp4</div>
-              <div class="f-meta"><span>352.8 MB</span><span>昨天 21:05</span></div>
+          <div class="file-card rise">
+            <div class="f-top">
+              <div class="f-icon purple"><svg><use href="#i-film"/></svg></div>
+              <div class="f-main">
+                <div class="f-name">episode-02-final-1080p.mp4</div>
+                <div class="f-meta"><span>352.8 MB</span><span>昨天 21:05</span></div>
+              </div>
             </div>
             <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
           </div>
-          <div class="file-item rise">
-            <div class="f-icon green"><svg><use href="#i-image"/></svg></div>
-            <div class="f-main">
-              <div class="f-name">cover_2048.jpg</div>
-              <div class="f-meta"><span>1.2 MB</span><span>昨天 20:47</span></div>
+          <div class="file-card rise">
+            <div class="f-top">
+              <div class="f-icon green"><svg><use href="#i-image"/></svg></div>
+              <div class="f-main">
+                <div class="f-name">cover_2048.jpg</div>
+                <div class="f-meta"><span>1.2 MB</span><span>昨天 20:47</span></div>
+              </div>
             </div>
             <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
           </div>
-          <div class="file-item rise">
-            <div class="f-icon blue"><svg><use href="#i-film"/></svg></div>
-            <div class="f-main">
-              <div class="f-name">trailer_preview.mp4</div>
-              <div class="f-meta"><span>12.8 MB</span><span>11-24 18:03</span></div>
+          <div class="file-card rise">
+            <div class="f-top">
+              <div class="f-icon blue"><svg><use href="#i-film"/></svg></div>
+              <div class="f-main">
+                <div class="f-name">trailer_preview.mp4</div>
+                <div class="f-meta"><span>12.8 MB</span><span>11-24 18:03</span></div>
+              </div>
             </div>
             <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
           </div>

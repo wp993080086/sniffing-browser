@@ -6,14 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_card.dart';
 import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/popup_menu.dart';
+import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
+import '../../browser/presentation/design_icon.dart';
+import '../../sniffer/domain/media_type.dart';
 import '../../transcoder/data/transcode_queue.dart';
 import '../../transcoder/domain/transcode_job.dart';
 import '../../transcoder/presentation/transcode_page.dart';
 import '../domain/download_status.dart';
 import '../domain/download_task.dart';
+import 'file_icon.dart';
 
 /// 下载列表项。
 ///
@@ -26,6 +32,7 @@ class DownloadTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
@@ -35,86 +42,61 @@ class DownloadTile extends ConsumerWidget {
       ]),
       builder: (BuildContext context, Widget? child) {
         final DownloadStatus status = task.status;
-        final String? sizeText = _sizeText(status);
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        // 稿子下载页 .dl-card（AppCard）：状态徽章贴右上角，meta 行单行
+        // 「速度 · 大小」。
+        return AppCard(
+          badge: _StatusBadge(status: status),
+          child: Row(
+            spacing: 12,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      task.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  _Menu(task: task),
-                ],
+              FileIcon(
+                style: fileIconStyleFor(task.type),
+                thumbnailPath: task.type == MediaType.image
+                    ? task.savedPath
+                    : null,
               ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  // 一律用确定值：value 传 null 会变成来回跑的不确定动画，
-                  // 暂停 / 取消后看起来像还在下载。等待网络冻在原处，
-                  // 失败停在断点。
-                  value: task.progress.value,
-                  minHeight: 3,
-                  backgroundColor: scheme.surfaceContainerHighest,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
                       children: <Widget>[
-                        status == DownloadStatus.waitingNetwork
-                            ? _RetryCountdown(task: task)
-                            : Text(
-                                _statusText(status),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: status == DownloadStatus.failed
-                                      ? scheme.error
-                                      : scheme.onSurfaceVariant,
-                                ),
-                              ),
-                        if (sizeText != null)
-                          Text(
-                            sizeText,
+                        Expanded(
+                          child: Text(
+                            task.fileName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 10,
-                              // outline 太浅（和卡片底色几乎融为一体），
-                              // 与状态文字同色保持可读。
-                              color: scheme.onSurfaceVariant,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: isDark
+                                  ? scheme.onSurface
+                                  : AppColors.text1,
                             ),
                           ),
+                        ),
+                        _Menu(task: task),
                       ],
                     ),
-                  ),
-                  if (status == DownloadStatus.running && task.speed.value > 0)
-                    Text(
-                      FormatUtil.speed(task.speed.value),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: scheme.onSurfaceVariant,
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        // 一律用确定值：value 传 null 会变成来回跑的不
+                        // 确定动画，暂停 / 取消后看起来像还在下载。
+                        // 等待网络冻在原处，失败停在断点。
+                        // 轨道色对应稿子 .bar 的 fill-2。
+                        value: task.progress.value,
+                        minHeight: 6,
+                        backgroundColor: scheme.surfaceContainerHighest,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 10),
+                    ...?_metaRow(context, status),
+                    _TranscodeStatus(task: task),
+                  ],
+                ),
               ),
-              _TranscodeStatus(task: task),
             ],
           ),
         );
@@ -122,63 +104,148 @@ class DownloadTile extends ConsumerWidget {
     );
   }
 
-  /// 下载中才显示字节进度。流媒体没有 Content-Length，
-  /// [DownloadTask.updateSegments] 按已完成分片的平均体积估了一个总量。
+  /// 稿子 `.dl-meta` 单行：速度 / 大小拼一行（等待网络是动态倒计时，
+  /// 失败 / 取消给错误原因，排队与完成态见各自分支）；无内容返回 null
+  /// 不占行。失败 / 取消用语义色，其余跟稿子 text-3 一致用 onSurfaceVariant。
+  List<Widget>? _metaRow(BuildContext context, DownloadStatus status) {
+    // 等待网络是按秒刷新的倒计时（含自定义原因），单独渲染。
+    if (status == DownloadStatus.waitingNetwork) {
+      return <Widget>[_RetryCountdown(task: task)];
+    }
+    final String? text = switch (status) {
+      DownloadStatus.running || DownloadStatus.paused => _sizeText(status),
+      DownloadStatus.pending => null,
+      DownloadStatus.completed => _completedText(),
+      DownloadStatus.failed || DownloadStatus.canceled => task.error ?? '下载失败',
+      DownloadStatus.waitingNetwork => null,
+    };
+    final bool isError =
+        status == DownloadStatus.failed || status == DownloadStatus.canceled;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color color = isError ? scheme.error : scheme.onSurfaceVariant;
+    final List<String> parts = <String>[
+      if (status == DownloadStatus.running && task.speed.value > 0)
+        FormatUtil.speed(task.speed.value),
+      ?text,
+    ];
+    if (parts.isEmpty) return null;
+    return <Widget>[
+      Text(
+        parts.join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(fontSize: 11, color: color),
+      ),
+    ];
+  }
+
+  /// 完成态的附属信息（容器格式 / 音轨结论 / 可转码提示）。
+  String _completedText() {
+    final List<String> parts = <String>['已完成'];
+    if (task.container != null) parts.add(task.container!.toUpperCase());
+    // null 表示没有音轨概念（普通文件），只有确实尝试过配对才给结论。
+    if (task.mergedAudio == true) parts.add('含音轨');
+    if (task.mergedAudio == false) parts.add('无音轨');
+    if (task.needsRemux) parts.add('可转为 MP4');
+    return parts.join(' · ');
+  }
+
+  /// 下载中 / 暂停时显示进度信息。流媒体没有 Content-Length，
+  /// [DownloadTask.updateSegments] 按已完成分片的平均体积估了一个总量；
+  /// 分片进度是流任务的主要信息，没有字节统计也要显示。
   String? _sizeText(DownloadStatus status) {
     if (status != DownloadStatus.running &&
         status != DownloadStatus.waitingNetwork &&
         status != DownloadStatus.paused) {
       return null;
     }
+    if (task.isStream) {
+      final int segTotal = task.totalSegments ?? 0;
+      final List<String> parts = <String>[
+        if (segTotal > 0) '${task.segmentDone}/$segTotal 分片',
+      ];
+      final int received = task.receivedBytes;
+      final int? total = task.totalBytes;
+      if (received > 0) {
+        final String all = total != null && total > 0
+            ? '约 ${FormatUtil.bytes(total)}'
+            : '未知大小';
+        parts.add('已下载 ${FormatUtil.bytes(received)} / $all');
+      }
+      return parts.isEmpty ? null : parts.join(' · ');
+    }
     final int received = task.receivedBytes;
     final int? total = task.totalBytes;
     if (received <= 0 && (total == null || total <= 0)) return null;
 
     final String done = FormatUtil.bytes(received);
-    if (task.isStream) {
-      final String all = total != null && total > 0
-          ? '约 ${FormatUtil.bytes(total)}'
-          : '未知大小';
-      return '已下载 $done / $all';
-    }
     return '已下载 $done / ${FormatUtil.bytes(total)}';
   }
+}
 
-  String _statusText(DownloadStatus status) {
-    switch (status) {
-      case DownloadStatus.pending:
-        return '等待中';
-      case DownloadStatus.running:
-        if (task.isStream) {
-          final int total = task.totalSegments ?? 0;
-          if (total <= 0) return '${task.segmentDone} 分片已下载';
-          final int percent = (task.segmentDone * 100 / total).round().clamp(
-            0,
-            100,
-          );
-          return '${task.segmentDone}/$total 分片 · $percent%';
-        }
-        final int percent = (task.progress.value * 100).round();
-        final String size = FormatUtil.bytes(task.totalBytes);
-        return '$percent% · $size';
-      case DownloadStatus.waitingNetwork:
-        // 正常走 [_RetryCountdown]，它每秒重算剩余秒数；这里只是兜底文案。
-        return '等待网络，恢复后自动继续';
-      case DownloadStatus.paused:
-        return '已暂停';
-      case DownloadStatus.completed:
-        final List<String> parts = <String>['已完成'];
-        if (task.container != null) parts.add(task.container!.toUpperCase());
-        // null 表示没有音轨概念（普通文件），只有确实尝试过配对才给结论。
-        if (task.mergedAudio == true) parts.add('含音轨');
-        if (task.mergedAudio == false) parts.add('无音轨');
-        if (task.needsRemux) parts.add('可转为 MP4');
-        return parts.join(' · ');
-      case DownloadStatus.failed:
-        return task.error ?? '下载失败';
-      case DownloadStatus.canceled:
-        return '已取消';
-    }
+/// 稿子 `.dl-tag` + `.tag`：状态徽章贴卡片右上角（top:0 / right:0，不伸出
+/// 卡片）：右上圆角对齐卡片（16），左下收胶囊，只画左侧与底部描边。
+/// 颜色对应稿子语义色：run=info / ok=success / wait=warning / err=error，
+/// 中性态用 fill-2 底。深色下统一深底 + 语义字色。
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+
+  final DownloadStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final (Color bg, Color fg, String label) = switch (status) {
+      DownloadStatus.running => (AppColors.infoBg, AppColors.info, '下载中'),
+      DownloadStatus.completed => (
+        AppColors.successBg,
+        AppColors.success,
+        '已完成',
+      ),
+      DownloadStatus.waitingNetwork => (
+        AppColors.warningBg,
+        AppColors.warning,
+        // 不写「等待网络」：403 等原因触发的等待也会进这里，meta 行的
+        // 倒计时会给出具体原因。
+        '等待重试',
+      ),
+      DownloadStatus.failed => (AppColors.errorBg, AppColors.error, '下载失败'),
+      DownloadStatus.canceled => (AppColors.errorBg, AppColors.error, '已取消'),
+      DownloadStatus.pending => (AppColors.fill2, AppColors.text2, '等待中'),
+      DownloadStatus.paused => (AppColors.fill2, AppColors.text2, '已暂停'),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHighest : bg,
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(16),
+          bottomLeft: Radius.circular(8),
+        ),
+        border: Border(
+          left: BorderSide(
+            color: isDark ? scheme.outlineVariant : AppColors.border,
+          ),
+          bottom: BorderSide(
+            color: isDark ? scheme.outlineVariant : AppColors.border,
+          ),
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          height: 1.0,
+          fontWeight: FontWeight.w500,
+          color:
+              isDark && status == DownloadStatus.pending ||
+                  isDark && status == DownloadStatus.paused
+              ? scheme.onSurfaceVariant
+              : fg,
+        ),
+      ),
+    );
   }
 }
 
@@ -242,6 +309,8 @@ class _Menu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool canExport =
         task.status == DownloadStatus.completed &&
         _mediaFeaturesReady &&
@@ -251,9 +320,10 @@ class _Menu extends ConsumerWidget {
     final bool canOpen =
         task.status == DownloadStatus.completed && task.savedPath != null;
 
-    // 稿子 .more-btn。菜单为全站统一的 .engine-menu 样式（AppMenuButton）。
+    // 稿子 .more-btn：36×36，按下缩放 + fill-2 底，与下载库统一。
+    // 菜单为全站统一的 .engine-menu 样式（AppMenuButton）。
     return AppMenuButton<String>(
-      icon: const Icon(Icons.more_vert, size: 18),
+      tooltip: '更多操作',
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (task.status == DownloadStatus.running ||
             task.status == DownloadStatus.waitingNetwork ||
@@ -347,6 +417,22 @@ class _Menu extends ConsumerWidget {
             ref.read(downloadQueueProvider).remove(task.id);
         }
       },
+      child: PressableScale(
+        scale: 0.85,
+        pressedColor: isDark ? scheme.surfaceContainerHighest : AppColors.fill2,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Center(
+            child: DesignIcon(
+              'more',
+              size: 19,
+              color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

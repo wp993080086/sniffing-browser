@@ -30,7 +30,8 @@ Future<List<String>> _menuItems(WidgetTester tester, DownloadTask task) async {
       ),
     ),
   );
-  await tester.tap(find.byIcon(Icons.more_vert));
+  // 更多按钮从 Material 图标换成了稿子样式的 DesignIcon，按 tooltip 定位。
+  await tester.tap(find.byTooltip('更多操作'));
   // 不用 pumpAndSettle：未完成任务的进度条是不确定动画，永不停止。
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 400));
@@ -80,7 +81,7 @@ void main() {
     expect(items, isNot(contains('取消')));
   });
 
-  testWidgets('HLS 任务同时显示分片进度和百分比', (WidgetTester tester) async {
+  testWidgets('HLS 任务显示分片进度', (WidgetTester tester) async {
     final DownloadTask task = DownloadTask(
       id: 'h1',
       mediaId: 'm-h1',
@@ -102,11 +103,12 @@ void main() {
     // 未完成任务的进度条是不确定动画，不能 pumpAndSettle。
     await tester.pump();
 
-    // 206 / 430 = 47.9%，四舍五入到 48。
-    expect(find.text('206/430 分片 · 48%'), findsOneWidget);
+    // 徽章角标显示状态，meta 行显示分片进度（无字节统计时不显示大小）。
+    expect(find.text('下载中'), findsOneWidget);
+    expect(find.text('206/430 分片'), findsOneWidget);
   });
 
-  testWidgets('流媒体任务显示已下载大小与估算总大小', (WidgetTester tester) async {
+  testWidgets('流媒体任务显示分片、已下载大小与估算总大小', (WidgetTester tester) async {
     final DownloadTask task = DownloadTask(
       id: 'h2',
       mediaId: 'm-h2',
@@ -127,7 +129,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('已下载 1.0 KB / 约 2.0 KB'), findsOneWidget);
+    expect(find.text('5/10 分片 · 已下载 1.0 KB / 约 2.0 KB'), findsOneWidget);
   });
 
   testWidgets('等待网络显示按秒倒计时，进度条停在断点处', (WidgetTester tester) async {

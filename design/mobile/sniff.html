@@ -17,7 +17,7 @@
   position:absolute; left:0; right:0; bottom:0; z-index:5;
   background:var(--fill-1); border-radius:22px 22px 0 0;
   box-shadow:0 -8px 30px rgba(31,35,58,.20);
-  max-height:78%; display:flex; flex-direction:column;
+  height:80%; display:flex; flex-direction:column;
   animation:up var(--dur-slow) var(--ease) backwards;
 }
 @keyframes up { from { transform:translateY(40px); opacity:.4; } to { transform:translateY(0); opacity:1; } }
@@ -31,14 +31,19 @@
   transition:background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .drawer-head .clear:active { background:var(--brand-1); transform:scale(.94); }
-/* 资源列表：缩略图 + 文件名 + 类型 + 下载按钮（底部预留 home indicator 空间，无 FAB） */
+/* 资源列表：卡片与下载页/下载库任务卡同款（.dl-card token），
+   底部预留 home indicator 空间（无 FAB） */
 .res-list { flex:1; overflow-y:auto; padding:var(--sp-2) var(--sp-4) var(--sp-6); }
-.res-item {
-  display:flex; align-items:center; gap:12px; padding:14px 0; position:relative; cursor:pointer;
+.res-card {
+  background:var(--white); border:1px solid var(--border); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-1); padding:var(--sp-4); cursor:pointer;
+  box-sizing:border-box; display:flex; align-items:center;
   transition:transform var(--dur-fast) var(--ease);
 }
-.res-item:active { transform:scale(.985); }
-.res-item + .res-item::before { content:""; position:absolute; top:0; left:60px; right:0; height:1px; background:var(--border); }
+.res-card:active { transform:scale(.985); }
+.res-card + .res-card { margin-top:var(--sp-3); }
+/* 三段布局：左缩略图固定、中 res-main 占满、右下载按钮固定 */
+.r-top { flex:1; min-width:0; display:flex; gap:12px; align-items:center; }
 .thumb {
   width:48px; height:48px; border-radius:var(--radius-md); flex-shrink:0; overflow:hidden;
   background:var(--gradient-brand-soft); border:1px solid var(--brand-2);
@@ -47,7 +52,7 @@
 .thumb svg { width:22px; height:22px; color:var(--brand-5); }
 .res-main { flex:1; min-width:0; }
 .res-name { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-1); }
-.res-kind { font-size:11px; color:var(--text-3); margin-top:3px; }
+.res-kind { font-size:11px; color:var(--text-3); margin-top:10px; }
 .dl-btn {
   width:36px; height:36px; border:none; border-radius:var(--radius-md); cursor:pointer; flex-shrink:0;
   background:transparent; color:var(--brand-6);
@@ -113,43 +118,53 @@
           <div class="chip">其他</div>
         </div>
         <div class="res-list">
-          <div class="res-item">
-            <div class="thumb"><svg><use href="#i-image"/></svg></div>
-            <div class="res-main">
-              <div class="res-name">7e2189f001b27db3728c014a….jpg</div>
-              <div class="res-kind">图片 · 2048×1152</div>
+          <div class="res-card rise">
+            <div class="r-top">
+              <div class="thumb"><svg><use href="#i-image"/></svg></div>
+              <div class="res-main">
+                <div class="res-name">7e2189f001b27db3728c014a….jpg</div>
+                <div class="res-kind">图片 · 2048×1152</div>
+              </div>
             </div>
             <button class="dl-btn" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           </div>
-          <div class="res-item">
-            <div class="thumb"><svg><use href="#i-image"/></svg></div>
-            <div class="res-main">
-              <div class="res-name">52f098c71d0b96159450d49b….webp</div>
-              <div class="res-kind">图片 · 89 KB</div>
+          <div class="res-card rise">
+            <div class="r-top">
+              <div class="thumb"><svg><use href="#i-image"/></svg></div>
+              <div class="res-main">
+                <div class="res-name">52f098c71d0b96159450d49b….webp</div>
+                <div class="res-kind">图片 · 89 KB</div>
+              </div>
             </div>
             <button class="dl-btn" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           </div>
-          <div class="res-item">
-            <div class="thumb"><svg><use href="#i-film"/></svg></div>
-            <div class="res-main">
-              <div class="res-name">playlist.m3u8（HLS）</div>
-              <div class="res-kind">视频 · 1080P · 128 分片</div>
+          <div class="res-card rise">
+            <div class="r-top">
+              <div class="thumb"><svg><use href="#i-film"/></svg></div>
+              <div class="res-main">
+                <div class="res-name">playlist.m3u8（HLS）</div>
+                <div class="res-kind">视频 · 1080P · 128 分片</div>
+              </div>
             </div>
             <button class="dl-btn" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           </div>
-          <div class="res-item">
-            <div class="thumb"><svg><use href="#i-music"/></svg></div>
-            <div class="res-main">
-              <div class="res-name">audio-track-128k.m4a</div>
-              <div class="res-kind">音频 · 8.4 MB</div>
+          <div class="res-card rise">
+            <div class="r-top">
+              <div class="thumb"><svg><use href="#i-music"/></svg></div>
+              <div class="res-main">
+                <div class="res-name">audio-track-128k.m4a</div>
+                <div class="res-kind">音频 · 8.4 MB</div>
+              </div>
             </div>
             <button class="dl-btn" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           </div>
-          <div class="res-item">
-            <div class="thumb"><svg><use href="#i-layers"/></svg></div>
-            <div class="res-main">
-              <div class="res-name">index.m4s（DASH 分片）</div>
-              <div class="res-kind">其他 · 待配对合并</div>
+          <div class="res-card rise">
+            <div class="r-top">
+              <div class="thumb"><svg><use href="#i-layers"/></svg></div>
+              <div class="res-main">
+                <div class="res-name">index.m4s（DASH 分片）</div>
+                <div class="res-kind">其他 · 待配对合并</div>
+              </div>
             </div>
             <button class="dl-btn" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           </div>

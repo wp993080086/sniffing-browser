@@ -17,7 +17,7 @@ import 'resource_tile.dart';
 ///
 /// 视觉 1:1 对照 design/mobile/sniff.html 的 `.drawer`：
 /// fill-1 底、顶部圆角 22、自定义 grabber。高度取页面总高度的 80%
-/// （稿子写的 78% 以用户要求为准）。
+/// （有值态与空态同款）。
 Future<void> showResourcePanel(BuildContext context) {
   return showDrawerSheet<void>(
     context: context,
@@ -90,14 +90,10 @@ class _ResourcePanelState extends ConsumerState<ResourcePanel> {
                   // 稿子 .res-list：上下 8、左右 16、底部 24
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: visible.length,
+                  // 卡片自带描边，分隔线改卡片间距（稿子 .res-card +
+                  // .res-card margin-top）。
                   separatorBuilder: (BuildContext context, int index) =>
-                      Divider(
-                        height: 1,
-                        indent: 60,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Theme.of(context).colorScheme.outlineVariant
-                            : AppColors.border,
-                      ),
+                      const SizedBox(height: 12),
                   itemBuilder: (BuildContext context, int index) =>
                       ResourceTile(item: visible[index]),
                 ),

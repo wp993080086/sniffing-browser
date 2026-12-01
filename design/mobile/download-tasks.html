@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移动端 · 下载页（任务卡片）</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* 下载页 · 任务卡片列表（独立稿，不与下载库混排）。
+   卡片 token 取自转换稿 .job-card：白底 / 1px border / radius-lg / shadow-1 / 内边距 16。
+   图标块复用下载库 .f-icon；进度条用 base.css .bar。
+   速度放在进度条同一行右对齐——meta 行只留徽章 + 大小，两行都短不溢出。 */
+.dl-list { padding:6px 16px 90px; }
+/* 卡片固定高度：不论有无进度条都同高（以含进度条卡的自然高度为基准），
+   内容垂直居中——没有进度条的卡内容不贴顶 */
+.dl-card {
+  background:var(--white); border:1px solid var(--border); border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-1); padding:var(--sp-4); margin-top:var(--sp-3); cursor:pointer;
+  min-height:96px; box-sizing:border-box;
+  display:flex; align-items:center;
+  transition:transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.dl-card:active { transform:scale(.98); box-shadow:var(--shadow-2); }
+/* 状态徽章贴卡片右上角（不伸出卡片）：高 18px（10px 字 + 上下 4），
+   右上圆角与卡片一致、左下 8px，卡片顶部留白 18px，高度基本不变 */
+.dl-card { position:relative; }
+.dl-tag {
+  position:absolute; top:0; right:0; padding:4px 10px; font-weight:500;
+  line-height:1; border-radius:0 var(--radius-lg) 0 8px;
+  border-left:1px solid var(--border); border-bottom:1px solid var(--border);
+}
+/* 三段布局：左图标块固定、中 dl-main 占满、右 more 固定；dl-top 占满
+   卡片行宽（dl-card 是 flex 容器后子项宽度默认收缩，必须补 flex:1） */
+.dl-top { flex:1; min-width:0; display:flex; gap:12px; align-items:center; }
+.dl-main { flex:1; min-width:0; }
+.dl-name { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dl-bar { margin-top:10px; }
+/* meta 行：速度 + 大小拼一行（徽章已角标化，不需要两行） */
+.dl-meta { margin-top:10px; font-size:11px; color:var(--text-3); display:flex; gap:6px; align-items:center; min-width:0; }
+.dl-meta span { white-space:nowrap; }
+.dl-meta .speed { font-family:var(--font-num); color:var(--text-2); }
+/* 图片任务的缩略图占位（示意）：44×44 与 .f-icon 同规格 */
+.f-thumb {
+  width:44px; height:44px; border-radius:var(--radius-md); flex-shrink:0;
+  background:linear-gradient(135deg,#a2a6ff,#b224ef); border:1px solid var(--border);
+}
+.f-icon {
+  border:1px solid color-mix(in srgb, currentColor 22%, transparent);
+  width:44px; height:44px; border-radius:var(--radius-md); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.f-icon svg { width:21px; height:21px; }
+.f-icon.purple { background:var(--brand-1); color:var(--brand-5); }
+.f-icon.violet { background:var(--accent-1); color:#9a16d8; }
+.f-icon.blue   { background:var(--info-bg); color:var(--info); }
+.more-btn {
+  width:36px; height:36px; border:none; border-radius:var(--radius-md); cursor:pointer; flex-shrink:0;
+  background:transparent; color:var(--text-2);
+  display:flex; align-items:center; justify-content:center;
+  transition:transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+}
+.more-btn svg { width:19px; height:19px; }
+.more-btn:active { transform:scale(.85); background:var(--fill-2); }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-signal" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="3" height="7" rx="1"/><rect x="8.5" y="11" width="3" height="10" rx="1"/><rect x="14" y="8" width="3" height="13" rx="1"/><rect x="19.5" y="4" width="3" height="17" rx="1" opacity=".4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5a12.5 12.5 0 0 1 16 0"/><path d="M7 13a8.5 8.5 0 0 1 10 0"/><path d="M10 16.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="8" width="17" height="8" rx="2"/><path d="M22 11v2"/><rect x="4.5" y="10" width="10" height="4" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.2A2.2 2.2 0 0 1 5.2 5h4l2.2 2.6h7.4A2.2 2.2 0 0 1 21 9.8v8A2.2 2.2 0 0 1 18.8 20H5.2A2.2 2.2 0 0 1 3 17.8V7.2z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/><path d="M10 17.5V6l10.5-2v11.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.2" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.8" r="1.4"/></symbol>
+</defs></svg>
+
+<div class="page-title">移动端设计稿 · <b>下载页（任务卡片）</b> · 独立于下载库，速度与进度条同行避免 meta 行溢出</div>
+
+<div class="frames">
+  <!-- 浅色 -->
+  <div>
+    <div class="frame-label"><span class="dot"></span>浅色 · 进行中 / 完成 / 等待 / 失败</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+      <div class="appbar">
+        <div class="appbar-row">
+          <button class="icon-btn" aria-label="返回"><svg><use href="#i-chev-left"/></svg></button>
+          <h1>下载</h1>
+          <button class="icon-btn" aria-label="打开下载库"><svg><use href="#i-folder"/></svg></button>
+        </div>
+      </div>
+      <div class="page-body">
+        <div class="dl-list">
+          <!-- 进行中：徽章角标，meta 单行 速度 · 大小 -->
+          <div class="dl-card rise">
+            <span class="tag run dl-tag">下载中</span>
+            <div class="dl-top">
+              <div class="f-icon purple"><svg><use href="#i-film"/></svg></div>
+              <div class="dl-main">
+                <div class="dl-name">episode-04-final-1080p.mp4</div>
+                <div class="bar dl-bar"><i style="width:62%"></i></div>
+                <div class="dl-meta"><span class="speed">12.4 MB/s</span><span>·</span><span>221.4 / 约 356 MB</span></div>
+              </div>
+              <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
+            </div>
+          </div>
+          <!-- 已完成（图片任务：缩略图示意），无进度条但同高 -->
+          <div class="dl-card rise">
+            <span class="tag ok dl-tag">已完成</span>
+            <div class="dl-top">
+              <div class="f-thumb"></div>
+              <div class="dl-main">
+                <div class="dl-name">cover_2048.jpg</div>
+                <div class="dl-meta"><span>3.8 MB</span></div>
+              </div>
+              <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
+            </div>
+          </div>
+          <!-- 等待网络 -->
+          <div class="dl-card rise">
+            <span class="tag wait dl-tag">等待网络</span>
+            <div class="dl-top">
+              <div class="f-icon violet"><svg><use href="#i-music"/></svg></div>
+              <div class="dl-main">
+                <div class="dl-name">lecture-recording.mp3</div>
+                <div class="bar dl-bar"><i style="width:34%"></i></div>
+                <div class="dl-meta"><span>恢复后自动继续</span></div>
+              </div>
+              <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
+            </div>
+          </div>
+          <!-- 失败：无进度条但同高 -->
+          <div class="dl-card rise">
+            <span class="tag err dl-tag">下载失败</span>
+            <div class="dl-top">
+              <div class="f-icon blue"><svg><use href="#i-film"/></svg></div>
+              <div class="dl-main">
+                <div class="dl-name">trailer_preview.mp4</div>
+                <div class="dl-meta"><span>站点拒绝访问（403）</span></div>
+              </div>
+              <button class="more-btn" aria-label="更多操作"><svg><use href="#i-more"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

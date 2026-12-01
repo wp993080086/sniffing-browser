@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_card.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
@@ -14,8 +15,8 @@ import '../domain/media_type.dart';
 import 'download_action.dart';
 import 'media_preview_page.dart';
 
-/// 单条捕获结果，视觉对照 design/mobile/sniff.html 的 `.res-item`：
-/// 缩略图 + 文件名/类型行 + 下载按钮，行内上下留白 14。
+/// 单条捕获结果，视觉对照 design/mobile/sniff.html 的 `.res-card`：
+/// 与下载页 / 下载库任务卡同款（AppCard），缩略图 + 文件名/类型行 + 下载按钮。
 class ResourceTile extends ConsumerWidget {
   const ResourceTile({super.key, required this.item});
 
@@ -25,18 +26,18 @@ class ResourceTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final MediaType type = item.type;
 
-    // 稿子 .res-item:active { transform:scale(.985) }
+    // 稿子 .res-card:active { transform:scale(.985) }。
+    // 点整行看预览，右侧按钮才是下载：列表里名字都长一个样，
+    // 先看一眼比下完再删便宜。
     return PressableScale(
-      // 点整行看预览，右侧按钮才是下载：列表里名字都长一个样，
-      // 先看一眼比下完再删便宜。
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (BuildContext context) => MediaPreviewPage(item: item),
         ),
       ),
       scale: 0.985,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+      // 卡片间距由列表 separator 提供，这里不再自带上下留白。
+      child: AppCard(
         child: Row(
           spacing: 12,
           children: <Widget>[
