@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/storage_paths.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
+import '../../../core/theme/group_card.dart';
 import '../../../core/theme/pressable.dart';
+import '../../../core/theme/section_label.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/storage_manager.dart';
@@ -44,15 +47,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 2),
-          persist: false,
-        ),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), message);
   }
 
   Future<bool> _confirm({
@@ -135,10 +130,10 @@ class _StoragePageState extends ConsumerState<StoragePage> {
         // 稿子 .page-body.pad，底部留 40
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: <Widget>[
-          const _SectionLabel('占用'),
+          const SectionLabel('占用'),
           _UsageCard(usage: usage),
           const SizedBox(height: 8),
-          const _SectionLabel('清理'),
+          const SectionLabel('清理'),
           if (usage != null && usage.cleanableTempBytes > 0)
             const Padding(
               padding: EdgeInsets.fromLTRB(2, 0, 2, 8),
@@ -151,7 +146,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                 ),
               ),
             ),
-          _Group(
+          GroupCard(
             rows: <_CleanRow>[
               _CleanRow(
                 icon: const _RI(_IconVariant.purple, 'broom'),
@@ -229,29 +224,6 @@ class _StoragePageState extends ConsumerState<StoragePage> {
     return Theme.of(context).brightness == Brightness.dark
         ? scheme.onSurfaceVariant
         : AppColors.text3;
-  }
-}
-
-/// 稿子 `.sec-label`：12px 品牌色分组小标题。
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: AppColors.brand6,
-        ),
-      ),
-    );
   }
 }
 
@@ -443,49 +415,6 @@ class _RI extends StatelessWidget {
         border: Border.all(color: fg.withValues(alpha: 0.22)),
       ),
       child: Center(child: DesignIcon(iconName, size: 18, color: fg)),
-    );
-  }
-}
-
-/// 稿子 `.group`：白底圆角卡，包裹两行清理入口。
-class _Group extends StatelessWidget {
-  const _Group({required this.rows});
-
-  final List<_CleanRow> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? Theme.of(context).colorScheme.surfaceContainerHighest
-            : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Theme.of(context).colorScheme.outlineVariant
-              : AppColors.border,
-        ),
-        boxShadow: isDark
-            ? null
-            : const <BoxShadow>[
-                // 稿子 --shadow-1: 0 1px 4px rgba(31,35,58,.06)
-                BoxShadow(
-                  color: Color(0x0F1F233A),
-                  offset: Offset(0, 1),
-                  blurRadius: 4,
-                ),
-              ],
-      ),
-      child: Column(
-        children: <Widget>[
-          for (final (int i, _CleanRow row) in rows.indexed) ...<Widget>[
-            if (i > 0) const Divider(height: 1),
-            row,
-          ],
-        ],
-      ),
     );
   }
 }

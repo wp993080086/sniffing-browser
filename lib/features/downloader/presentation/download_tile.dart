@@ -6,21 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/popup_menu.dart';
 import '../../../core/utils/format_util.dart';
 import '../../transcoder/data/transcode_queue.dart';
 import '../../transcoder/domain/transcode_job.dart';
 import '../../transcoder/presentation/transcode_page.dart';
 import '../domain/download_status.dart';
 import '../domain/download_task.dart';
-
-/// 菜单项：稿子 .engine-item 的字号（13px）与行高（38px）。
-PopupMenuItem<String> _menuAction(String value, String label) =>
-    PopupMenuItem<String>(
-      value: value,
-      height: 38,
-      child: Text(label, style: const TextStyle(fontSize: 13)),
-    );
 
 /// 下载列表项。
 ///
@@ -258,40 +251,27 @@ class _Menu extends ConsumerWidget {
     final bool canOpen =
         task.status == DownloadStatus.completed && task.savedPath != null;
 
-    return PopupMenuButton<String>(
+    // 稿子 .more-btn。菜单为全站统一的 .engine-menu 样式（AppMenuButton）。
+    return AppMenuButton<String>(
       icon: const Icon(Icons.more_vert, size: 18),
-      padding: EdgeInsets.zero,
-      position: PopupMenuPosition.under,
-      // 菜单样式与稿子 .engine-menu 对齐（白底描边、圆角 12、13px 字）。
-      elevation: 8,
-      color: Theme.of(context).brightness == Brightness.dark
-          ? Theme.of(context).colorScheme.surfaceContainerHighest
-          : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Theme.of(context).colorScheme.outline
-              : AppColors.border,
-        ),
-      ),
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (task.status == DownloadStatus.running ||
             task.status == DownloadStatus.waitingNetwork ||
             task.status == DownloadStatus.pending) ...<PopupMenuEntry<String>>[
-          _menuAction('pause', '暂停'),
-          _menuAction('cancel', '取消'),
+          appMenuItem<String>('pause', '暂停'),
+          appMenuItem<String>('cancel', '取消'),
         ],
-        if (task.status == DownloadStatus.paused) _menuAction('resume', '继续'),
-        if (task.status.canRetry) _menuAction('retry', '重试'),
-        if (canOpen) _menuAction('open', '打开'),
+        if (task.status == DownloadStatus.paused)
+          appMenuItem<String>('resume', '继续'),
+        if (task.status.canRetry) appMenuItem<String>('retry', '重试'),
+        if (canOpen) appMenuItem<String>('open', '打开'),
         // 桌面没有系统级分享面板，不展示点了必然无效的入口。
         if (canOpen && PlatformInfo.current == AppPlatform.android)
-          _menuAction('share', '分享'),
-        if (canExport) _menuAction('export', _exportLabel()),
+          appMenuItem<String>('share', '分享'),
+        if (canExport) appMenuItem<String>('export', _exportLabel()),
         for (final TranscodeKind kind in kinds)
-          _menuAction('transcode:${kind.name}', kind.label),
-        _menuAction('remove', '移除记录'),
+          appMenuItem<String>('transcode:${kind.name}', kind.label),
+        appMenuItem<String>('remove', '移除记录'),
       ],
       onSelected: (String value) async {
         final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
@@ -310,14 +290,7 @@ class _Menu extends ConsumerWidget {
             final String hint = PlatformInfo.isDesktop
                 ? '没有找到 ffmpeg，无法转换'
                 : '转换引擎不可用，请重启应用后重试';
-            messenger
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(hint),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
+            showAppSnackBar(messenger, hint);
             return;
           }
 
@@ -327,25 +300,20 @@ class _Menu extends ConsumerWidget {
             sourceTaskId: task.id,
             displayName: task.fileName,
           );
-          messenger
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('已加入转换队列：${job.displayName}'),
-                // 带 action 时 Flutter 默认 persist = true，提示会一直挂着不消失。
-                persist: false,
-                duration: const Duration(seconds: 4),
-                // 进度在独立的转换页，给一条直达入口，别让人回来找那行小字。
-                action: SnackBarAction(
-                  label: '查看进度',
-                  onPressed: () => navigator.push(
-                    MaterialPageRoute<void>(
-                      builder: (BuildContext context) => const TranscodePage(),
-                    ),
-                  ),
+          showAppSnackBar(
+            messenger,
+            '已加入转换队列：${job.displayName}',
+            duration: const Duration(seconds: 4),
+            // 进度在独立的转换页，给一条直达入口，别让人回来找那行小字。
+            action: SnackBarAction(
+              label: '查看进度',
+              onPressed: () => navigator.push(
+                MaterialPageRoute<void>(
+                  builder: (BuildContext context) => const TranscodePage(),
                 ),
               ),
-            );
+            ),
+          );
           return;
         }
 
@@ -362,40 +330,19 @@ class _Menu extends ConsumerWidget {
             final String? path = task.savedPath;
             if (path == null) return;
             if (!await MediaExporter.openFile(path)) {
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('没有找到能打开这个文件的应用'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
+              showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
             }
           case 'share':
             final String? path = task.savedPath;
             if (path == null) return;
             if (!await MediaExporter.shareFile(path)) {
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('没有找到能分享这个文件的应用'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
+              showAppSnackBar(messenger, '没有找到能分享这个文件的应用');
             }
           case 'export':
             final ExportResult result = await ref
                 .read(downloadQueueProvider)
                 .export(task.id);
-            messenger
-              ..hideCurrentSnackBar()
-              ..showSnackBar(
-                SnackBar(
-                  content: Text(result.displayMessage),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
+            showAppSnackBar(messenger, result.displayMessage);
           case 'remove':
             ref.read(downloadQueueProvider).remove(task.id);
         }

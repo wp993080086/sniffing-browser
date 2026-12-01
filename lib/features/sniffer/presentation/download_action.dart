@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/drawer_sheet.dart';
 import '../../downloader/data/download_queue.dart';
 import '../../downloader/domain/download_task.dart';
 import '../../downloader/domain/track_option.dart';
@@ -138,21 +139,11 @@ Future<void> downloadWithChoice(
     return;
   }
 
-  final _TrackChoice? choice = await showModalBottomSheet<_TrackChoice>(
+  final _TrackChoice? choice = await showDrawerSheet<_TrackChoice>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
     // 稿子 .drawer 外壳：fill-1 底、顶部圆角 22，和页签 / 资源面板一致。
-    builder: (BuildContext context) => Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).colorScheme.surfaceContainerLow
-            : AppColors.fill1,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      child: _TrackSheet(video: video, audio: audio, subtitles: subtitles),
-    ),
+    builder: (BuildContext context) =>
+        _TrackSheet(video: video, audio: audio, subtitles: subtitles),
   );
   if (choice == null || !context.mounted) return;
 

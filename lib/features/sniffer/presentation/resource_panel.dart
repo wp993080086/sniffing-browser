@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/drawer_sheet.dart';
+import '../../../core/theme/empty_state.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/providers/tab_manager.dart';
 import '../data/sniffer_service.dart';
@@ -17,19 +19,9 @@ import 'resource_tile.dart';
 /// fill-1 底、顶部圆角 22、自定义 grabber。高度取页面总高度的 80%
 /// （稿子写的 78% 以用户要求为准）。
 Future<void> showResourcePanel(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showDrawerSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: false,
-    backgroundColor: Colors.transparent,
-    builder: (BuildContext context) => Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).colorScheme.surfaceContainerLow
-            : AppColors.fill1,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+    builder: (BuildContext context) => SizedBox(
       height: MediaQuery.of(context).size.height * 0.8,
       child: const ResourcePanel(),
     ),
@@ -89,7 +81,11 @@ class _ResourcePanelState extends ConsumerState<ResourcePanel> {
           ),
         Expanded(
           child: visible.isEmpty
-              ? const _EmptyState()
+              ? const EmptyState(
+                  icon: 'radar',
+                  title: '还没有捕获到资源',
+                  desc: '打开一个含图片、音频或视频的页面，\n播放一下视频再回到这里看看。',
+                )
               : ListView.separated(
                   // 稿子 .res-list：上下 8、左右 16、底部 24
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -296,52 +292,6 @@ class _DrawerChip extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 抽屉空态，对应稿子 `.empty.empty-drawer`。
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            DesignIcon(
-              'radar',
-              size: 52,
-              color: isDark ? scheme.primary : AppColors.brand4,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              '还没有捕获到资源',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: isDark ? scheme.onSurface : AppColors.text1,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '打开一个含图片、音频或视频的页面，\n播放一下视频再回到这里看看。',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.7,
-                color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
-              ),
-            ),
-          ],
         ),
       ),
     );

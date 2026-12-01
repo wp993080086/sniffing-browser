@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 
 /// 单份导出日志的应用内预览。
 ///
@@ -169,14 +170,7 @@ class _LogViewPageState extends State<LogViewPage> {
     if (text == null) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('日志已复制到剪贴板'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), '日志已复制到剪贴板');
   }
 
   Future<void> _share() async {

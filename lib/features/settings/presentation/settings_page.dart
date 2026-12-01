@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
+import '../../../core/theme/group_card.dart';
 import '../../../core/theme/pressable.dart';
+import '../../../core/theme/section_label.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../../diagnostics/presentation/diagnostics_page.dart';
 import '../data/app_settings.dart';
@@ -47,14 +50,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final AppSettings settings = ref.read(appSettingsProvider);
     await settings.setProxy(_proxyController.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('已保存，新发起的请求立即生效'),
-          duration: Duration(seconds: 2),
-        ),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), '已保存，新发起的请求立即生效');
   }
 
   @override
@@ -72,8 +68,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         children: <Widget>[
-          const _SectionLabel('网络'),
-          _Group(
+          const SectionLabel('网络'),
+          GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
                 icon: const _RI(_IconVariant.purple, 'rule'),
@@ -104,8 +100,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const _SectionLabel('下载'),
-          _Group(
+          const SectionLabel('下载'),
+          GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
                 icon: const _RI(_IconVariant.violet, 'layers'),
@@ -142,12 +138,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const _SectionLabel('代理'),
+          const SectionLabel('代理'),
           _ProxyCard(controller: _proxyController, onSave: _saveProxy),
           if (envProxy.isNotEmpty) _Hint('环境变量里读到 $envProxy，留空时用它。'),
           const SizedBox(height: 20),
-          const _SectionLabel('存储'),
-          _Group(
+          const SectionLabel('存储'),
+          GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
                 icon: const _RI(_IconVariant.green, 'hard-drive'),
@@ -162,8 +158,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ],
           ),
           const SizedBox(height: 20),
-          const _SectionLabel('排查'),
-          _Group(
+          const SectionLabel('排查'),
+          GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
                 icon: const _RI(_IconVariant.orange, 'log'),
@@ -215,72 +211,6 @@ class _BottomInsetSpacer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(height: 40 + MediaQuery.viewInsetsOf(context).bottom);
-  }
-}
-
-/// 稿子 `.sec-label`：12px 品牌色分组小标题。
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: AppColors.brand6,
-        ),
-      ),
-    );
-  }
-}
-
-/// 稿子 `.group`：白底圆角卡，行与行之间 64px 缩进的分隔线。
-class _Group extends StatelessWidget {
-  const _Group({required this.rows});
-
-  final List<_SettingRow> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      decoration: BoxDecoration(
-        color: isDark
-            ? Theme.of(context).colorScheme.surfaceContainerHighest
-            : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Theme.of(context).colorScheme.outlineVariant
-              : AppColors.border,
-        ),
-        boxShadow: isDark
-            ? null
-            : const <BoxShadow>[
-                // 稿子 --shadow-1: 0 1px 4px rgba(31,35,58,.06)
-                BoxShadow(
-                  color: Color(0x0F1F233A),
-                  offset: Offset(0, 1),
-                  blurRadius: 4,
-                ),
-              ],
-      ),
-      child: Column(
-        children: <Widget>[
-          for (final (int i, _SettingRow row) in rows.indexed) ...<Widget>[
-            if (i > 0) const Divider(height: 1),
-            row,
-          ],
-        ],
-      ),
-    );
   }
 }
 

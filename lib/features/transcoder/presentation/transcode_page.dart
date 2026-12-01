@@ -8,7 +8,10 @@ import 'package:path/path.dart' as p;
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/empty_state.dart';
+import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
@@ -53,7 +56,8 @@ class _TranscodePageState extends ConsumerState<TranscodePage> {
         ],
       ),
       body: jobs.isEmpty
-          ? const _Empty(
+          ? const EmptyState(
+              icon: 'swap',
               title: '还没有转换任务',
               desc: '在下载列表里点某条记录的 ⋮\n选择「转为 MP3 / 转为 MP4」',
             )
@@ -132,9 +136,9 @@ class _JobList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (jobs.isEmpty) {
       return switch (filter) {
-        _Filter.running => const _Empty(title: '没有进行中的任务', desc: ''),
-        _Filter.pending => const _Empty(title: '没有排队的任务', desc: ''),
-        _Filter.done => const _Empty(title: '还没有完成的任务', desc: ''),
+        _Filter.running => const EmptyState(icon: 'swap', title: '没有进行中的任务'),
+        _Filter.pending => const EmptyState(icon: 'swap', title: '没有排队的任务'),
+        _Filter.done => const EmptyState(icon: 'swap', title: '还没有完成的任务'),
       };
     }
     return ListView.builder(
@@ -170,14 +174,7 @@ class _JobCard extends ConsumerWidget {
       job.mediaUri ?? job.artifactPath,
     );
     if (!ok) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('没有找到能打开这个文件的应用'),
-            duration: Duration(seconds: 2),
-          ),
-        );
+      showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
     }
   }
 
@@ -722,18 +719,15 @@ class _Menu extends ConsumerWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
     // 稿子 .more-btn：32×32 透明底圆角钮，按下缩放 + fill-2 底。
-    return PopupMenuButton<String>(
+    // 菜单为全站统一的 .engine-menu 样式（AppMenuButton）。
+    return AppMenuButton<String>(
       tooltip: '更多操作',
-      position: PopupMenuPosition.under,
-      padding: EdgeInsets.zero,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (job.status == TranscodeStatus.completed)
-          const PopupMenuItem<String>(value: 'open', child: Text('打开')),
-        if (running)
-          const PopupMenuItem<String>(value: 'cancel', child: Text('取消')),
-        if (job.status.isFinished)
-          const PopupMenuItem<String>(value: 'retry', child: Text('重试')),
-        const PopupMenuItem<String>(value: 'remove', child: Text('移除记录')),
+          appMenuItem<String>('open', '打开'),
+        if (running) appMenuItem<String>('cancel', '取消'),
+        if (job.status.isFinished) appMenuItem<String>('retry', '重试'),
+        appMenuItem<String>('remove', '移除记录'),
       ],
       onSelected: (String value) async {
         final TranscodeQueue queue = ref.read(transcodeQueueProvider);
@@ -747,14 +741,7 @@ class _Menu extends ConsumerWidget {
               job.mediaUri ?? job.artifactPath,
             );
             if (!ok) {
-              messenger
-                ..hideCurrentSnackBar()
-                ..showSnackBar(
-                  const SnackBar(
-                    content: Text('没有找到能打开这个文件的应用'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
+              showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
             }
           case 'cancel':
             queue.cancel(job.id);
@@ -778,56 +765,6 @@ class _Menu extends ConsumerWidget {
               color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 稿子 `.empty`：swap 大图标 + 标题 + 说明。
-class _Empty extends StatelessWidget {
-  const _Empty({required this.title, required this.desc});
-
-  final String title;
-  final String desc;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            DesignIcon(
-              'swap',
-              size: 52,
-              color: isDark ? scheme.primary : AppColors.brand4,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: isDark ? scheme.onSurface : AppColors.text1,
-              ),
-            ),
-            if (desc.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 8),
-              Text(
-                desc,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.7,
-                  color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
-                ),
-              ),
-            ],
-          ],
         ),
       ),
     );

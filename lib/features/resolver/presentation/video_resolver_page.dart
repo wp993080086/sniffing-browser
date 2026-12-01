@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/hash_util.dart';
@@ -241,27 +242,17 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            videos.length == 1
-                ? '已加入下载队列：${videos.first.displayName}'
-                : '已加入下载队列：${videos.length} 个视频',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    showAppSnackBar(
+      messenger,
+      videos.length == 1
+          ? '已加入下载队列：${videos.first.displayName}'
+          : '已加入下载队列：${videos.length} 个视频',
+    );
   }
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), message);
   }
 
   @override

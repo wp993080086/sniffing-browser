@@ -5,7 +5,9 @@ import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
@@ -14,14 +16,6 @@ import '../../sniffer/domain/media_type.dart';
 import '../data/download_queue.dart';
 import '../domain/download_task.dart';
 import '../domain/download_status.dart';
-
-/// 菜单项：稿子 .engine-item 的字号（13px）与行高（38px）。
-PopupMenuItem<String> _menuAction(String value, String label) =>
-    PopupMenuItem<String>(
-      value: value,
-      height: 38,
-      child: Text(label, style: const TextStyle(fontSize: 13)),
-    );
 
 /// 已下载媒体库。
 ///
@@ -212,11 +206,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), message);
   }
 }
 
@@ -385,27 +375,17 @@ class _LibraryTile extends ConsumerWidget {
           ),
         ),
         if (!selecting)
-          // 稿子 .more-btn：36×36，按下缩放 + fill-2 底。菜单样式与稿子
-          // .engine-menu 对齐（白底描边、圆角 12、13px 字）。
-          PopupMenuButton<String>(
-            padding: EdgeInsets.zero,
+          // 稿子 .more-btn：36×36，按下缩放 + fill-2 底。菜单为全站统一的
+          // .engine-menu 样式（AppMenuButton）。
+          AppMenuButton<String>(
             tooltip: '更多操作',
-            position: PopupMenuPosition.under,
-            elevation: 8,
-            color: isDark ? scheme.surfaceContainerHighest : Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: isDark ? scheme.outline : AppColors.border,
-              ),
-            ),
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              _menuAction('open', '打开'),
+              appMenuItem<String>('open', '打开'),
               if (PlatformInfo.current == AppPlatform.android)
-                _menuAction('share', '分享'),
-              _menuAction('export', '导出'),
-              _menuAction('remove', '移除记录'),
-              _menuAction('delete', '删除文件'),
+                appMenuItem<String>('share', '分享'),
+              appMenuItem<String>('export', '导出'),
+              appMenuItem<String>('remove', '移除记录'),
+              appMenuItem<String>('delete', '删除文件'),
             ],
             onSelected: (String value) async {
               final ScaffoldMessengerState messenger = ScaffoldMessenger.of(

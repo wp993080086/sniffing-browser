@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/drawer_sheet.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/providers/browser_tab.dart';
 import '../providers/tab_manager.dart';
@@ -16,18 +18,10 @@ import 'design_icon.dart';
 /// 视觉 1:1 对照 design/mobile/tabs.html 的 `.drawer`：fill-1 底、顶部圆角
 /// 22、高度取页面总高度的 80%。
 Future<void> showTabSwitcher(BuildContext context) {
-  return showModalBottomSheet<void>(
+  // 高度取页面总高度的 80%。
+  return showDrawerSheet<void>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: Colors.transparent,
-    builder: (BuildContext context) => Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Theme.of(context).colorScheme.surfaceContainerLow
-            : AppColors.fill1,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      ),
+    builder: (BuildContext context) => SizedBox(
       height: MediaQuery.of(context).size.height * 0.8,
       child: const _TabSwitcherSheet(),
     ),
@@ -143,14 +137,10 @@ class _TabSwitcherSheet extends ConsumerWidget {
   void _createTab(BuildContext context, WidgetRef ref) {
     final BrowserTab? tab = ref.read(tabManagerProvider).createTab();
     if (tab == null) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text('页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+      showAppSnackBar(
+        ScaffoldMessenger.of(context),
+        '页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）',
+      );
       return;
     }
     Navigator.of(context).pop();

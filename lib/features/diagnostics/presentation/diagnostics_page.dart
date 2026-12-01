@@ -7,6 +7,7 @@ import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/log_exporter.dart';
@@ -317,53 +318,13 @@ class _MenuIconButton<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color brand = isDark ? scheme.primary : AppColors.brand6;
-
-    return PopupMenuButton<T>(
+    return AppMenuButton<T>(
       tooltip: tooltip,
-      padding: EdgeInsets.zero,
-      position: PopupMenuPosition.under,
-      elevation: 8,
-      color: isDark ? scheme.surfaceContainerHighest : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? scheme.outline : AppColors.border),
-      ),
       constraints: const BoxConstraints(minWidth: 150),
       onSelected: onSelected,
       itemBuilder: (BuildContext context) => <PopupMenuEntry<T>>[
         for (final (T value, String label, bool selected) in entries)
-          PopupMenuItem<T>(
-            value: value,
-            height: 38,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: selected
-                    ? (isDark ? scheme.primaryContainer : AppColors.brand1)
-                    : null,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                      color: selected
-                          ? brand
-                          : (isDark ? scheme.onSurface : AppColors.text1),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (selected) DesignIcon('check', size: 15, color: brand),
-                ],
-              ),
-            ),
-          ),
+          appMenuItem<T>(value, label, selected: selected),
       ],
       child: _AppBarIconButton(iconName: iconName),
     );

@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/webview_cookies.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
+import '../../../core/theme/section_label.dart';
 import '../../browser/presentation/design_icon.dart';
 
 /// 登录态管理。
@@ -52,15 +54,7 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: const Duration(seconds: 2),
-          persist: false,
-        ),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), message);
   }
 
   Future<bool> _confirm({required String title, required String message}) {
@@ -105,7 +99,7 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
           ],
           // 稿子 .sec-label，margin-top 20
           const SizedBox(height: 20),
-          const _SectionLabel('按站点查看'),
+          SectionLabel('按站点查看', darkColor: scheme.primary),
           const SizedBox(height: 8),
           // 稿子 .view-row：输入框 + 主按钮
           Row(
@@ -146,7 +140,7 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
             ],
           ],
           const SizedBox(height: 20),
-          const _SectionLabel('全部站点'),
+          SectionLabel('全部站点', darkColor: scheme.primary),
           const SizedBox(height: 8),
           // 稿子 .danger-pill：清除全部 Cookie 的描边按钮
           _OutlinePill(
@@ -166,32 +160,6 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
                 : null,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// 稿子 `.sec-label`：12px 品牌色分组小标题。
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
-          color: isDark
-              ? Theme.of(context).colorScheme.primary
-              : AppColors.brand6,
-        ),
       ),
     );
   }

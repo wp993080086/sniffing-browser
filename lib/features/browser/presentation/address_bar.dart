@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../providers/tab_manager.dart';
@@ -127,14 +128,7 @@ class _AddressBarState extends ConsumerState<AddressBar> {
     final bool added = ref
         .read(bookmarkProvider)
         .toggle(url: browser.currentUrl, title: browser.title);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(added ? '已加入收藏' : '已取消收藏'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    showAppSnackBar(ScaffoldMessenger.of(context), added ? '已加入收藏' : '已取消收藏');
   }
 
   /// 只在 https 上给锁图标。自写首页（空串）用地球。

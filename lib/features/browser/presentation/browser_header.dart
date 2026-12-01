@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
 import '../../downloader/presentation/download_page.dart';
 import '../../settings/presentation/settings_page.dart';
@@ -106,54 +108,16 @@ class _EngineButton extends ConsumerWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color brand = isDark ? scheme.primary : AppColors.brand6;
 
-    return PopupMenuButton<SearchEngine>(
+    // 稿子 .engine-chip（描边胶囊）+ .engine-menu（150px 下拉）。
+    return AppMenuButton<SearchEngine>(
       tooltip: '切换搜索引擎',
-      padding: EdgeInsets.zero,
-      position: PopupMenuPosition.under,
-      elevation: 8,
-      color: isDark ? scheme.surfaceContainerHighest : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? scheme.outline : AppColors.border),
-      ),
       // 稿子 .engine-menu 宽 150px
       constraints: const BoxConstraints(minWidth: 150),
       onSelected: (SearchEngine value) =>
           ref.read(tabManagerProvider).setSearchEngine(value),
       itemBuilder: (BuildContext context) => <PopupMenuEntry<SearchEngine>>[
         for (final SearchEngine item in SearchEngine.values)
-          PopupMenuItem<SearchEngine>(
-            value: item,
-            height: 38,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: item == engine
-                    ? (isDark ? scheme.primaryContainer : AppColors.brand1)
-                    : null,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: <Widget>[
-                  Text(
-                    item.label,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: item == engine
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: item == engine
-                          ? brand
-                          : (isDark ? scheme.onSurface : AppColors.text1),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (item == engine)
-                    DesignIcon('check', size: 15, color: brand),
-                ],
-              ),
-            ),
-          ),
+          appMenuItem<SearchEngine>(item, item.label, selected: item == engine),
       ],
       // 稿子 .engine-chip:active { transform:scale(.95); background:var(--brand-1) }
       child: PressableScale(
@@ -216,14 +180,10 @@ class _RedirectGuardButton extends ConsumerWidget {
       onTap: () {
         final bool next = !on;
         tabs.setBlockAutoRedirect(next);
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(next ? '已开启：脚本跳转改在后台页签打开' : '已关闭：脚本跳转直接在当前页打开'),
-              duration: const Duration(seconds: 2),
-            ),
-          );
+        showAppSnackBar(
+          ScaffoldMessenger.of(context),
+          next ? '已开启：脚本跳转改在后台页签打开' : '已关闭：脚本跳转直接在当前页打开',
+        );
       },
     );
   }
