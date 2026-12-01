@@ -11,6 +11,11 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # 本地化资源：WebView 内文字选择菜单的语言跟随 engine 同步给 Android 的
+  # locale（取 MaterialApp 解析结果），不声明中文支持的话菜单是英文
+  flutter_localizations:
+    sdk: flutter
+
   # 状态管理：应用级 ChangeNotifierProvider + 任务级 ValueNotifier
   flutter_riverpod: ^2.6.1
 

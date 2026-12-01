@@ -32,6 +32,13 @@ class BrowserController extends ChangeNotifier {
   /// 0~1。单独通知，只作用于进度条。
   final ValueNotifier<double> progress = ValueNotifier<double>(0);
 
+  /// 下一次主文档导航直接放行导航守卫（一次性标记）。
+  ///
+  /// 新页签首地址、地址栏提交、刷新、前进后退都是用户的明确意图，但走的是
+  /// 程序化 loadUrl（`hasGesture=false`），不标记的话会被守卫当成脚本跳转
+  /// 拦掉——典型症状就是「点了搜索结果，新页签白屏」。
+  bool _trustedNextNavigation = false;
+
   String get currentUrl => _currentUrl;
   bool get isHomePage => _isHomePage;
   SearchEngine get searchEngine => _searchEngine;
@@ -69,6 +76,18 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 标记下一次导航为用户意图，守卫直接放行。
+  void markTrustedNavigation() {
+    _trustedNextNavigation = true;
+  }
+
+  /// 取走一次性标记。给导航守卫判定前调用。
+  bool takeTrustedNavigation() {
+    final bool value = _trustedNextNavigation;
+    _trustedNextNavigation = false;
+    return value;
+  }
+
   /// 地址栏输入 -> 实际 URL。返回空串表示回自写首页。
   ///
   /// 带空格的当搜索词，不带协议但有域名的补 https。
@@ -97,6 +116,7 @@ class BrowserController extends ChangeNotifier {
     final String url = normalizeInput(raw);
     _currentUrl = url;
     _isHomePage = url.isEmpty;
+    if (url.isNotEmpty) markTrustedNavigation();
     notifyListeners();
     if (url.isEmpty) return;
     final InAppWebViewController? web = _web;
@@ -104,7 +124,10 @@ class BrowserController extends ChangeNotifier {
     await web.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
   }
 
-  Future<void> reload() async => _web?.reload();
+  Future<void> reload() async {
+    markTrustedNavigation();
+    await _web?.reload();
+  }
 
   /// 加载中按「停止」。按钮图标在加载时切成叉号，行为要和图标一致。
   Future<void> stopLoading() async => _web?.stopLoading();
@@ -113,6 +136,7 @@ class BrowserController extends ChangeNotifier {
     final InAppWebViewController? web = _web;
     if (web == null) return;
     if (await web.canGoBack()) {
+      markTrustedNavigation();
       await web.goBack();
     }
   }
@@ -126,6 +150,7 @@ class BrowserController extends ChangeNotifier {
     if (web == null) return false;
     try {
       if (!await web.canGoBack()) return false;
+      markTrustedNavigation();
       await web.goBack();
       return true;
     } catch (_) {
@@ -137,6 +162,7 @@ class BrowserController extends ChangeNotifier {
     final InAppWebViewController? web = _web;
     if (web == null) return;
     if (await web.canGoForward()) {
+      markTrustedNavigation();
       await web.goForward();
     }
   }

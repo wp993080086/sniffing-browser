@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
@@ -37,6 +38,10 @@ class _SniffingBrowserAppState extends ConsumerState<SniffingBrowserApp> {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
+      // 中文优先：engine 会把解析结果同步给 Android 的资源配置，WebView
+      // 里的文字选择菜单（复制/全选）语言由它决定，缺省 en_US 会是英文。
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ThemeMode.system,

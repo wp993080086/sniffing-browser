@@ -163,6 +163,14 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
       return NavigationActionPolicy.CANCEL;
     }
 
+    // 新页签首地址 / 地址栏提交 / 刷新 / 前进后退：用户的明确意图，走的是
+    // 程序化 loadUrl（hasGesture=false），直接放行——否则会被下面的判定
+    // 当成脚本跳转拦掉，表现为「新开的页签是白屏」。
+    if (_tab.page.takeTrustedNavigation()) {
+      _navTrusted = true;
+      return NavigationActionPolicy.ALLOW;
+    }
+
     // 服务器重定向沿用本次导航的可信度：302 到哪儿是站点自己的决定。
     if (action.isRedirect == true) return NavigationActionPolicy.ALLOW;
 
@@ -548,6 +556,10 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
         // initialUrlRequest 只在创建时生效，用掉就清掉，
         // 免得休眠页签恢复时又加载一次同样的地址。
         _tab.pendingUrl = null;
+        if (initialUrl != null) {
+          // 休眠页签恢复：用户切回页签就是明确意图，放行这次程序化导航。
+          _tab.page.markTrustedNavigation();
+        }
         AppLog.instance.bump('webview.created');
         logInfo('WebView', 'WebView 创建完成（${_tab.id}）');
         _tabs.attach(_tab.id, controller);

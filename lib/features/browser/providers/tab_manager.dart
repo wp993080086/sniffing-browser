@@ -173,6 +173,11 @@ class TabManager extends ChangeNotifier {
       spawnedInBackground: background,
       pinned: pinned,
     );
+    // 新页签首地址（搜索提交 / 新窗口打开 / 隔离跳转）走的是程序化加载，
+    // 不放行会被导航守卫当成脚本跳转拦成白屏。
+    if (url != null && !pinned) {
+      tab.page.markTrustedNavigation();
+    }
     _tabs.add(tab);
     if (activate || _activeId.isEmpty) {
       activateTab(tab.id);
