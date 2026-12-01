@@ -20,6 +20,10 @@ class BrowserPage extends ConsumerWidget {
     final int index = live.indexWhere(
       (BrowserTab tab) => tab.id == tabs.activeId,
     );
+    // 二级页（收藏 / 历史 / 视频 / 设置等）盖上来时 WebView 完全被遮住。
+    // 平台视图在转场动画期间会从转场层底下闪出来一瞬（已开多页签时尤其
+    // 明显），转场中先把页签栈挂起绘制，返回时恢复——state 不丢。
+    final bool routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
 
     // 系统返回手势原来直接退应用：WebView 明明还有历史，页面却被整个关掉。
     // 这里先问网页能不能后退，退不动才把控制权交还系统。
@@ -51,18 +55,21 @@ class BrowserPage extends ConsumerWidget {
               Expanded(
                 child: Stack(
                   children: <Widget>[
-                    IndexedStack(
-                      index: index < 0 ? 0 : index,
-                      children: <Widget>[
-                        for (final BrowserTab tab in live)
-                          WebViewHost(
-                            key: ValueKey<String>(tab.id),
-                            tab: tab,
-                            // IndexedStack 只是不绘制：不告诉 WebView 自己已经
-                            // 在后台，它照样渲染、照样播视频、照样跑轮播。
-                            active: tab.id == tabs.activeId,
-                          ),
-                      ],
+                    Offstage(
+                      offstage: !routeIsCurrent,
+                      child: IndexedStack(
+                        index: index < 0 ? 0 : index,
+                        children: <Widget>[
+                          for (final BrowserTab tab in live)
+                            WebViewHost(
+                              key: ValueKey<String>(tab.id),
+                              tab: tab,
+                              // IndexedStack 只是不绘制：不告诉 WebView 自己已经
+                              // 在后台，它照样渲染、照样播视频、照样跑轮播。
+                              active: tab.id == tabs.activeId,
+                            ),
+                        ],
+                      ),
                     ),
                     // 起始页是常驻页签，不占 WebView 槽位，直接盖在整个栈上面。
                     if (tabs.isHomeActive)
