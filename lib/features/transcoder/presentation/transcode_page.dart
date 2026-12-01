@@ -55,7 +55,7 @@ class _TranscodePageState extends ConsumerState<TranscodePage> {
       body: jobs.isEmpty
           ? const _Empty(
               title: '还没有转换任务',
-              desc: '在下载列表里点某条记录的 ⋮，选择「转为 MP3 / 转为 MP4」',
+              desc: '在下载列表里点某条记录的 ⋮\n选择「转为 MP3 / 转为 MP4」',
             )
           : Column(
               children: <Widget>[

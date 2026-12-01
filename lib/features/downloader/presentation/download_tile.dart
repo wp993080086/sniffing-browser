@@ -6,12 +6,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_util.dart';
 import '../../transcoder/data/transcode_queue.dart';
 import '../../transcoder/domain/transcode_job.dart';
 import '../../transcoder/presentation/transcode_page.dart';
 import '../domain/download_status.dart';
 import '../domain/download_task.dart';
+
+/// 菜单项：稿子 .engine-item 的字号（13px）与行高（38px）。
+PopupMenuItem<String> _menuAction(String value, String label) =>
+    PopupMenuItem<String>(
+      value: value,
+      height: 38,
+      child: Text(label, style: const TextStyle(fontSize: 13)),
+    );
 
 /// 下载列表项。
 ///
@@ -59,14 +68,10 @@ class DownloadTile extends ConsumerWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
                 child: LinearProgressIndicator(
-                  // 等待网络时进度冻在原处：给不确定进度条反而像是在重新下载。
-                  // 失败也停在断点处，重试时不用先从 0 再跳回来。
-                  value:
-                      status.isRunningOrWaiting ||
-                          status == DownloadStatus.completed ||
-                          status == DownloadStatus.failed
-                      ? task.progress.value
-                      : null,
+                  // 一律用确定值：value 传 null 会变成来回跑的不确定动画，
+                  // 暂停 / 取消后看起来像还在下载。等待网络冻在原处，
+                  // 失败停在断点。
+                  value: task.progress.value,
                   minHeight: 3,
                   backgroundColor: scheme.surfaceContainerHighest,
                 ),
@@ -98,7 +103,9 @@ class DownloadTile extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
-                              color: scheme.outline,
+                              // outline 太浅（和卡片底色几乎融为一体），
+                              // 与状态文字同色保持可读。
+                              color: scheme.onSurfaceVariant,
                             ),
                           ),
                       ],
@@ -255,30 +262,36 @@ class _Menu extends ConsumerWidget {
       icon: const Icon(Icons.more_vert, size: 18),
       padding: EdgeInsets.zero,
       position: PopupMenuPosition.under,
+      // 菜单样式与稿子 .engine-menu 对齐（白底描边、圆角 12、13px 字）。
+      elevation: 8,
+      color: Theme.of(context).brightness == Brightness.dark
+          ? Theme.of(context).colorScheme.surfaceContainerHighest
+          : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Theme.of(context).colorScheme.outline
+              : AppColors.border,
+        ),
+      ),
       itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
         if (task.status == DownloadStatus.running ||
             task.status == DownloadStatus.waitingNetwork ||
             task.status == DownloadStatus.pending) ...<PopupMenuEntry<String>>[
-          const PopupMenuItem<String>(value: 'pause', child: Text('暂停')),
-          const PopupMenuItem<String>(value: 'cancel', child: Text('取消')),
+          _menuAction('pause', '暂停'),
+          _menuAction('cancel', '取消'),
         ],
-        if (task.status == DownloadStatus.paused)
-          const PopupMenuItem<String>(value: 'resume', child: Text('继续')),
-        if (task.status.canRetry)
-          const PopupMenuItem<String>(value: 'retry', child: Text('重试')),
-        if (canOpen)
-          const PopupMenuItem<String>(value: 'open', child: Text('打开')),
+        if (task.status == DownloadStatus.paused) _menuAction('resume', '继续'),
+        if (task.status.canRetry) _menuAction('retry', '重试'),
+        if (canOpen) _menuAction('open', '打开'),
         // 桌面没有系统级分享面板，不展示点了必然无效的入口。
         if (canOpen && PlatformInfo.current == AppPlatform.android)
-          const PopupMenuItem<String>(value: 'share', child: Text('分享')),
-        if (canExport)
-          PopupMenuItem<String>(value: 'export', child: Text(_exportLabel())),
+          _menuAction('share', '分享'),
+        if (canExport) _menuAction('export', _exportLabel()),
         for (final TranscodeKind kind in kinds)
-          PopupMenuItem<String>(
-            value: 'transcode:${kind.name}',
-            child: Text(kind.label),
-          ),
-        const PopupMenuItem<String>(value: 'remove', child: Text('移除记录')),
+          _menuAction('transcode:${kind.name}', kind.label),
+        _menuAction('remove', '移除记录'),
       ],
       onSelected: (String value) async {
         final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);

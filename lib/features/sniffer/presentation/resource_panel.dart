@@ -284,6 +284,9 @@ class _DrawerChip extends StatelessWidget {
               Text(
                 count > 0 ? '$label $count' : label,
                 style: TextStyle(
+                  // 胶囊总高 38、上下 padding 占掉 24，文字实际可用只有
+                  // 14px，不压行高的话 12px 字（默认行高 ~16.8）会上下被裁。
+                  height: 1.0,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                   color: selected

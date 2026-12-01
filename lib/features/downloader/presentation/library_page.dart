@@ -15,6 +15,14 @@ import '../data/download_queue.dart';
 import '../domain/download_task.dart';
 import '../domain/download_status.dart';
 
+/// 菜单项：稿子 .engine-item 的字号（13px）与行高（38px）。
+PopupMenuItem<String> _menuAction(String value, String label) =>
+    PopupMenuItem<String>(
+      value: value,
+      height: 38,
+      child: Text(label, style: const TextStyle(fontSize: 13)),
+    );
+
 /// 已下载媒体库。
 ///
 /// 和「下载」页的分工：下载页看的是**任务**（含进行中、失败），这里看的是
@@ -377,18 +385,27 @@ class _LibraryTile extends ConsumerWidget {
           ),
         ),
         if (!selecting)
-          // 稿子 .more-btn：36×36，按下缩放 + fill-2 底。菜单仍走 PopupMenu。
+          // 稿子 .more-btn：36×36，按下缩放 + fill-2 底。菜单样式与稿子
+          // .engine-menu 对齐（白底描边、圆角 12、13px 字）。
           PopupMenuButton<String>(
             padding: EdgeInsets.zero,
             tooltip: '更多操作',
             position: PopupMenuPosition.under,
+            elevation: 8,
+            color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: isDark ? scheme.outline : AppColors.border,
+              ),
+            ),
             itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-              const PopupMenuItem<String>(value: 'open', child: Text('打开')),
+              _menuAction('open', '打开'),
               if (PlatformInfo.current == AppPlatform.android)
-                const PopupMenuItem<String>(value: 'share', child: Text('分享')),
-              const PopupMenuItem<String>(value: 'export', child: Text('导出')),
-              const PopupMenuItem<String>(value: 'remove', child: Text('移除记录')),
-              const PopupMenuItem<String>(value: 'delete', child: Text('删除文件')),
+                _menuAction('share', '分享'),
+              _menuAction('export', '导出'),
+              _menuAction('remove', '移除记录'),
+              _menuAction('delete', '删除文件'),
             ],
             onSelected: (String value) async {
               final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
