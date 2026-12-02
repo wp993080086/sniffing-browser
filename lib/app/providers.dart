@@ -69,7 +69,10 @@ final ChangeNotifierProvider<DownloadQueue> downloadQueueProvider =
           dio: FileDownloader.createDio(proxy: () => settings.proxyRule),
           cookieLoader: WebViewCookies.forUrl,
         ),
-        transcoder: ref.watch(transcodeQueueProvider),
+        // 必须用 read：watch 的话转码队列每次 notifyListeners 都会把本
+        // provider 重建出一个全新的空 DownloadQueue，恢复好的任务记录
+        // 全部「消失」（磁盘文件还在，只是内存实例被换了）。
+        transcoder: ref.read(transcodeQueueProvider),
         poolSupplier: () => ref.read(snifferProvider).items,
         segmentConcurrency: () => settings.segmentConcurrency,
         siteRules: () => settings.siteRules,

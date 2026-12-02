@@ -62,6 +62,19 @@ class TabManager extends ChangeNotifier {
   /// 真遇到需要脚本跳转的站点，顶栏盾牌一键关掉。
   bool _blockAutoRedirect = true;
 
+  /// 有二级页面正要盖到浏览器上（打开点在 [Navigator.push] 之前置位）。
+  ///
+  /// BrowserPage 隐藏 WebView 靠 `ModalRoute.isCurrent`，但这个标记要等
+  /// 转场动画第一帧的重建才生效——push 后的第一帧 WebView 还在树上，
+  /// 就是用户看到的「闪现已打开页面」。打开点先置位，第一帧之前就停绘。
+  bool _routeOverlayPending = false;
+  bool get routeOverlayPending => _routeOverlayPending;
+  set routeOverlayPending(bool value) {
+    if (_routeOverlayPending == value) return;
+    _routeOverlayPending = value;
+    notifyListeners();
+  }
+
   /// 当前活跃页签的加载进度。
   ///
   /// 每个 [BrowserController] 各自有一个 progress，这里只转发「现在这个」——

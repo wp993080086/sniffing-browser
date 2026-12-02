@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_card.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
-import '../../browser/presentation/design_icon.dart';
+import '../../downloader/presentation/file_icon.dart';
 import '../data/history_service.dart';
 import '../domain/history_entry.dart';
 import 'empty_hint.dart';
@@ -15,6 +16,8 @@ import 'empty_hint.dart';
 ///
 /// 按天分组，最新的在最前。点一条就在当前页签打开并关掉本页——历史页是
 /// 中途经过的地方，不该留在返回栈里。
+///
+/// 条目卡片与下载任务卡同款（AppCard + 44 图标块），长按删除一条。
 class HistoryPage extends ConsumerWidget {
   const HistoryPage({super.key});
 
@@ -44,20 +47,14 @@ class HistoryPage extends ConsumerWidget {
               hint: '打开过的网页会出现在这里',
             )
           : ListView.builder(
-              // 稿子 .entry-list：padding 8 16 90（底部留手势条空间）
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+              // 顶部 6、卡片间距 12，对齐下载页卡片列表；底部留手势条空间
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 90),
               itemCount: _rowCount(entries),
               itemBuilder: (BuildContext context, int index) {
                 final _Row row = _rowAt(entries, index);
                 final String? label = row.label;
                 if (label != null) return _DayHeader(label: label);
-                // 稿子分隔线只在条目之间画（上一行也是条目时）
-                final bool showDivider =
-                    index > 0 && _rowAt(entries, index - 1).label == null;
-                return _HistoryTile(
-                  entry: row.entry!,
-                  showDivider: showDivider,
-                );
+                return _HistoryTile(entry: row.entry!);
               },
             ),
     );
@@ -143,7 +140,7 @@ class _DayHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
       child: Text(
         label,
         style: TextStyle(
@@ -158,15 +155,12 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-/// 稿子 `.entry`：34×34 图标块 + 标题/元信息；`:active` scale .985，
+/// 任务卡样式的历史条目：44 图标块 + 标题 / 「域名 · 时间」。
 /// 点按打开，长按删除（稿子没画删除入口）。
 class _HistoryTile extends ConsumerWidget {
-  const _HistoryTile({required this.entry, required this.showDivider});
+  const _HistoryTile({required this.entry});
 
   final HistoryEntry entry;
-
-  /// 上一行也是条目时，行顶画一条缩进到文本起点的分隔线。
-  final bool showDivider;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -174,69 +168,52 @@ class _HistoryTile extends ConsumerWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color desc = isDark ? scheme.onSurfaceVariant : AppColors.text3;
 
-    return Column(
-      children: <Widget>[
-        if (showDivider)
-          Container(
-            height: 1,
-            margin: const EdgeInsets.only(left: 46),
-            color: isDark ? scheme.outlineVariant : AppColors.border,
-          ),
-        PressableScale(
-          scale: 0.985,
-          onTap: () {
-            Navigator.of(context).pop();
-            ref.read(tabManagerProvider).navigate(entry.url);
-          },
-          onLongPress: () => ref.read(historyProvider).remove(entry.url),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              spacing: 12,
-              children: <Widget>[
-                // 稿子 .e-icon：34×34 圆角 8，fill-2 底
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? scheme.surfaceContainerHighest
-                        : AppColors.fill2,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: DesignIcon('globe', size: 16, color: desc),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        entry.displayTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: isDark ? scheme.onSurface : AppColors.text1,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${entry.host} · ${_clock(entry.visitedAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 10, color: desc),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+    return PressableScale(
+      scale: 0.98,
+      onTap: () {
+        Navigator.of(context).pop();
+        ref.read(tabManagerProvider).navigate(entry.url);
+      },
+      onLongPress: () => ref.read(historyProvider).remove(entry.url),
+      child: AppCard(
+        child: Row(
+          spacing: 12,
+          children: <Widget>[
+            // 稿子 .f-icon 同规格图标块（44×44，purple 配色）
+            FileIcon(
+              style: const FileIconStyle(
+                AppColors.brand1,
+                AppColors.brand5,
+                'globe',
+              ),
             ),
-          ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 10,
+                children: <Widget>[
+                  Text(
+                    entry.displayTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: isDark ? scheme.onSurface : AppColors.text1,
+                    ),
+                  ),
+                  Text(
+                    '${entry.host} · ${_clock(entry.visitedAt)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: desc),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

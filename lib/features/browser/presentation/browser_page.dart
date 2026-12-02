@@ -23,7 +23,13 @@ class BrowserPage extends ConsumerWidget {
     // 二级页（收藏 / 历史 / 视频 / 设置等）盖上来时 WebView 完全被遮住。
     // 平台视图在转场动画期间会从转场层底下闪出来一瞬（已开多页签时尤其
     // 明显），转场中先把页签栈挂起绘制，返回时恢复——state 不丢。
+    //
+    // isCurrent 要等转场第一帧才翻 false，push 后那一帧 WebView 还会被
+    // 画出来（「首页按钮点击闪现已打开页面」）；打开点在 push 前置位的
+    // routeOverlayPending 补上这个空窗。
     final bool routeIsCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    final bool webviewHidden =
+        !routeIsCurrent || tabs.routeOverlayPending;
 
     // 系统返回手势原来直接退应用：WebView 明明还有历史，页面却被整个关掉。
     // 这里先问网页能不能后退，退不动才把控制权交还系统。
@@ -56,7 +62,7 @@ class BrowserPage extends ConsumerWidget {
                 child: Stack(
                   children: <Widget>[
                     Offstage(
-                      offstage: !routeIsCurrent,
+                      offstage: webviewHidden,
                       child: IndexedStack(
                         index: index < 0 ? 0 : index,
                         children: <Widget>[

@@ -26,9 +26,12 @@ class HomePage extends ConsumerWidget {
     // 输入框还聚焦着就把键盘带进下一页了，先收起再跳。
     void openPage(Widget page) {
       FocusManager.instance.primaryFocus?.unfocus();
-      Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (BuildContext context) => page));
+      // push 前先把 WebView 停绘，转场第一帧之前不闪现已打开的页面。
+      final TabManager tabs = ref.read(tabManagerProvider);
+      tabs.routeOverlayPending = true;
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (BuildContext context) => page))
+          .whenComplete(() => tabs.routeOverlayPending = false);
     }
 
     return ColoredBox(

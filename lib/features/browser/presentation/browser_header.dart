@@ -215,29 +215,32 @@ class _DownloadButton extends ConsumerWidget {
       count: active,
       highlighted: active > 0,
       tooltip: active > 0 ? '下载队列（$active 个进行中）' : '下载队列',
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext context) => const DownloadPage(),
-        ),
-      ),
+      // push 前先停绘 WebView，避免转场第一帧闪现已打开的页面。
+      onTap: () => openCoveringPage(context, ref, const DownloadPage()),
     );
   }
 }
 
+/// 在浏览器之上打开二级页，同时保证转场第一帧之前 WebView 已停绘。
+/// 见 [TabManager.routeOverlayPending]。
+void openCoveringPage(BuildContext context, WidgetRef ref, Widget page) {
+  final TabManager tabs = ref.read(tabManagerProvider);
+  tabs.routeOverlayPending = true;
+  Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (BuildContext context) => page))
+      .whenComplete(() => tabs.routeOverlayPending = false);
+}
+
 /// 设置入口。
-class _SettingsButton extends StatelessWidget {
+class _SettingsButton extends ConsumerWidget {
   const _SettingsButton();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return _BarButton(
       icon: 'settings',
       tooltip: '设置',
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (BuildContext context) => const SettingsPage(),
-        ),
-      ),
+      onTap: () => openCoveringPage(context, ref, const SettingsPage()),
     );
   }
 }

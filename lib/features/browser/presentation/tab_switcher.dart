@@ -245,27 +245,35 @@ class _TabCard extends ConsumerWidget {
                           ),
                         ),
                         const Spacer(),
-                        // 稿子 .preview：56px 渐变浅底预览块
-                        Container(
-                          height: 56,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: <Color>[
-                                Color(0x14B224EF),
-                                Color(0x147579FF),
-                              ],
+                        // 稿子 .preview：56px 渐变浅底预览块。
+                        // Flexible：系统字体放大、文字变高时预览块收缩让位，
+                        // 而不是把卡片内容挤出底部（overflow）。
+                        Flexible(
+                          child: Container(
+                            height: 56,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: <Color>[
+                                  Color(0x14B224EF),
+                                  Color(0x147579FF),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isDark
+                                    ? scheme.outlineVariant
+                                    : AppColors.brand2,
+                              ),
                             ),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: isDark
-                                  ? scheme.outlineVariant
-                                  : AppColors.brand2,
+                            child: Center(
+                              child: DesignIcon(
+                                'film',
+                                size: 22,
+                                color: brand,
+                              ),
                             ),
-                          ),
-                          child: Center(
-                            child: DesignIcon('film', size: 22, color: brand),
                           ),
                         ),
                       ],
