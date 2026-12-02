@@ -90,7 +90,6 @@ class DownloadTile extends ConsumerWidget {
                         ),
                       ),
                     ...?_metaRow(context, status),
-                    _TranscodeStatus(task: task),
                   ],
                 ),
               ),
@@ -454,91 +453,6 @@ class _Menu extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 转换状态行。只在有对应转换任务时出现。
-class _TranscodeStatus extends ConsumerWidget {
-  const _TranscodeStatus({required this.task});
-
-  final DownloadTask task;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final TranscodeQueue queue = ref.watch(transcodeQueueProvider);
-    TranscodeJob? job;
-    for (final TranscodeJob candidate in queue.jobs) {
-      if (candidate.sourceTaskId == task.id) {
-        job = candidate;
-        break;
-      }
-    }
-    if (job == null) return const SizedBox.shrink();
-
-    final TranscodeJob current = job;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable>[
-        current.statusNotifier,
-        current.progress,
-      ]),
-      builder: (BuildContext context, Widget? _) {
-        final String text;
-        final Color color;
-        switch (current.status) {
-          case TranscodeStatus.pending:
-            text = '${current.kind.label}：等待中';
-            color = scheme.onSurfaceVariant;
-          case TranscodeStatus.running:
-            final int percent = (current.progress.value * 100).round();
-            text = '${current.kind.label}：$percent%';
-            color = scheme.primary;
-          case TranscodeStatus.completed:
-            if (current.kind.needsSecondaryInput) {
-              text = '已合并音轨';
-            } else if (current.exportMessage == null) {
-              text = '已转换为 ${current.kind.extension.toUpperCase()}';
-            } else if (current.exported) {
-              // 移动端入库成功，把落点直接写出来，别让用户去猜文件在哪。
-              text =
-                  '已转为 ${current.kind.extension.toUpperCase()}，'
-                  '${current.exportMessage}';
-            } else {
-              text = current.exportMessage!;
-            }
-            color = scheme.primary;
-          case TranscodeStatus.failed:
-            text = '转换失败：${current.error ?? "未知原因"}';
-            color = scheme.error;
-          case TranscodeStatus.canceled:
-            text = '转换已取消';
-            color = scheme.onSurfaceVariant;
-        }
-
-        return Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: color),
-              ),
-            ),
-            if (current.status == TranscodeStatus.running)
-              IconButton(
-                icon: const Icon(Icons.close, size: 14),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: '取消转换',
-                onPressed: () =>
-                    ref.read(transcodeQueueProvider).cancel(current.id),
-              ),
-          ],
-        );
-      },
     );
   }
 }

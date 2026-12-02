@@ -61,20 +61,26 @@ class BrowserPage extends ConsumerWidget {
               Expanded(
                 child: Stack(
                   children: <Widget>[
-                    Offstage(
-                      offstage: webviewHidden,
-                      child: IndexedStack(
-                        index: index < 0 ? 0 : index,
-                        children: <Widget>[
-                          for (final BrowserTab tab in live)
-                            WebViewHost(
-                              key: ValueKey<String>(tab.id),
-                              tab: tab,
-                              // IndexedStack 只是不绘制：不告诉 WebView 自己已经
-                              // 在后台，它照样渲染、照样播视频、照样跑轮播。
-                              active: tab.id == tabs.activeId,
-                            ),
-                        ],
+                    // Positioned.fill 必须有：Offstage 隐藏时尺寸是 0
+                    // （sizedByParent → constraints.smallest），它一旦成为
+                    // Stack 唯一的非定位子级，整个 Stack 会塌成 0×0，
+                    // Positioned.fill 的首页跟着被压扁，提示文字逐字竖排。
+                    Positioned.fill(
+                      child: Offstage(
+                        offstage: webviewHidden,
+                        child: IndexedStack(
+                          index: index < 0 ? 0 : index,
+                          children: <Widget>[
+                            for (final BrowserTab tab in live)
+                              WebViewHost(
+                                key: ValueKey<String>(tab.id),
+                                tab: tab,
+                                // IndexedStack 只是不绘制：不告诉 WebView 自己已经
+                                // 在后台，它照样渲染、照样播视频、照样跑轮播。
+                                active: tab.id == tabs.activeId,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     // 起始页是常驻页签，不占 WebView 槽位，直接盖在整个栈上面。
