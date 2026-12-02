@@ -15,7 +15,7 @@
 | 端 | 状态 |
 | --- | --- |
 | Windows | 首发基线。嗅探 → 队列 → 下载 → 分片合并 → 转码 mp4 / mp3 已端到端实测 |
-| Android | 嗅探双回调已在 USB 真机验收（A2：85 / 83）；MediaStore 导出、原生 FFmpegKit 转码已实现（2026-11-12），待真机跑通导出 / 转 MP3 |
+| Android | 嗅探双回调已在 USB 真机验收（A2：85 / 83）；MediaStore 导出（mp4 入库）与原生 FFmpegKit 转 MP3 已真机验证（2026-12-01，产物自动入库 `音乐/SniffingBrowser`） |
 | HarmonyOS NEXT |  sniffing 侧同 Android；`ohos/` 平台目录尚未生成（需 Flutter-OH SDK + DevEco Studio） |
 
 **已落地**：CDP 嗅探（Windows）、移动端双回调嗅探、资源分类与内容校验、
@@ -32,6 +32,10 @@ Android MediaStore 导出、Android 原生 FFmpegKit 转码（TS→MP4 / 抽 MP3
 **范围变更（2026-11-12）**：用户在 Android USB 真机上跑，明确要求补齐下载完成后的
 「导出」与「转 MP3」。8.0 原本定的「A 用例全绿才启动移动端原生导出 / FFmpeg」门槛
 由用户决定提前解除，改用原生 AAR 方案落地（见 3.4、5.5）。A1 / A3~A6 仍未验收。
+
+**更新（2026-12-02）**：UI 按 `design/mobile/` 设计稿体系还原（通用控件沉淀在
+`lib/core/theme/`，见 `.agents/rules/04-目录结构.md` 界面层约定）；浏览器支持 SPA
+站点导航（见 5.10）；Android 转码 MP3 真机验证通过。
 
 ---
 
@@ -315,6 +319,14 @@ ListenableBuilder(
 
 `DownloadQueue` 的 `notifyListeners()` 只在**任务增删与状态迁移**时调用
 （`_safeNotify`），进度变化不触发。`TranscodeJob` 用同样的 `progress` / `statusNotifier` 结构。
+
+**Provider 之间不得 `watch` ChangeNotifierProvider（2026-12-01 事故约束）。**
+Riverpod 的 ChangeNotifierProvider 每次 `notifyListeners` 都会让 watch 它的依赖方
+provider **重建**。`downloadQueueProvider` 早期用 `ref.watch(transcodeQueueProvider)`
+取转码器引用，转码第一次入队通知就把下载队列替换成一个全新的空实例——用户视角是
+「点了转换为 MP3，下载页和下载库全部变空」（磁盘记录还在，只是内存实例被换了）。
+跨 provider 引用一律 `ref.read`（转码队列这类顶层单例不会被销毁，read 是安全的），
+页面里才用 `watch`。回归测试：`test/providers_wiring_test.dart`。
 
 ---
 
@@ -1725,6 +1737,23 @@ ffprobe 只有 1 条 h264 流，抽音轨直接报 `Output file does not contain
 
 页签切换器里它仍以卡片出现（否则用户没有回首页的入口），但没有关闭键，
 标题显示应用名。
+
+页签模型的三个平台视图 / 导航约束（2026-12-01 ~ 12-02 实测教训）：
+
+- **SPA 导航**：哔哩哔哩等站点换页走 `history.pushState`，不触发
+  `onLoadStart` / `onLoadStop`，顶栏前进后退的可用态和地址栏会一直停在旧值。
+  顶栏状态刷新统一走 `onUpdateVisitedHistory`
+  （`WebViewHost` → `TabManager.handleVisitedHistory` → `BrowserController`）。
+- **`Offstage` 会塌陷**：`RenderOffstage` offstage 时尺寸取 `constraints.smallest`
+  （即 0）。BrowserPage 的 WebView 栈若作为 Stack 的普通子级，隐藏时整个 Stack
+  塌成 0×0，`Positioned.fill` 的起始页被压成零宽（表现为提示文字逐字竖排）。
+  隐藏的子树必须套 `Positioned.fill`。
+- **zoom 转场快照穿透**：Android M3 默认转场对被盖住的路由做 SnapshotWidget
+  光栅化，WebView 平台视图无法被快照，其原生视图会在转场瞬间脱离 Flutter 场景
+  浮在最上层（「首页按钮打开二级页闪现已打开页面」）。主题里显式
+  `ZoomPageTransitionsBuilder(allowSnapshotting: false)`，配合二级页打开前
+  置位 `TabManager.routeOverlayPending` 停绘 WebView（`ModalRoute.isCurrent`
+  要等转场第一帧才翻 false，补的是那一帧的空窗）。
 
 ### 5.11 登录态管理（2026-11-23）
 
