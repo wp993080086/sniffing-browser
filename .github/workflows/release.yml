@@ -25,6 +25,11 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # 本地 gradle-wrapper.properties 指向 Windows 本地 zip，CI(ubuntu) 无此文件，临时切回官方地址
+      - name: 使用官方 Gradle 发行版地址
+        run: |
+          sed -i '/^distributionUrl=/d' android/gradle/wrapper/gradle-wrapper.properties
+          echo 'distributionUrl=https\://services.gradle.org/distributions/gradle-9.1.0-all.zip' >> android/gradle/wrapper/gradle-wrapper.properties
       - run: flutter build apk --release
       - name: 重命名产物
         run: mv build/app/outputs/flutter-apk/app-release.apk "sniffing-browser-${{ github.ref_name }}-android.apk"
