@@ -45,56 +45,59 @@ class DownloadTile extends ConsumerWidget {
         // 稿子下载页 .dl-card（AppCard）：min-height 96 内容垂直居中，
         // 状态徽章贴右上角；三段布局 图标 | 信息列 | 更多按钮（⋮ 对齐
         // 稿子 dl-top，与整卡垂直居中）。meta 行单行「速度 · 大小」。
-        return AppCard(
-          minHeight: 96,
-          badge: _StatusBadge(status: status),
-          child: Row(
-            spacing: 12,
-            children: <Widget>[
-              FileIcon(
-                style: fileIconStyleFor(task.type),
-                thumbnailPath: task.type == MediaType.image
-                    ? task.savedPath
-                    : null,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  // 稿子 .dl-bar / .dl-meta 的 margin-top 都是 10。
-                  spacing: 10,
-                  children: <Widget>[
-                    Text(
-                      task.fileName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: isDark
-                            ? scheme.onSurface
-                            : AppColors.text1,
-                      ),
-                    ),
-                    // 完成态不再画满值进度条（稿子完成卡没有 bar）；其余
-                    // 状态一律用确定值：value 传 null 会变成来回跑的不
-                    // 确定动画，暂停 / 取消后看起来像还在下载。
-                    // 等待网络冻在原处，失败停在断点。
-                    // 轨道色对应稿子 .bar 的 fill-2。
-                    if (status != DownloadStatus.completed)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: task.progress.value,
-                          minHeight: 6,
-                          backgroundColor: scheme.surfaceContainerHighest,
+        // 稿子 .dl-card:active { transform:scale(.98) }：与转换页 / 下载库 /
+        // 资源列表的卡片按压动效统一。卡片本体没有点按动作，只给按压反馈。
+        return PressableScale(
+          scale: 0.98,
+          child: AppCard(
+            minHeight: 96,
+            badge: _StatusBadge(status: status),
+            child: Row(
+              spacing: 12,
+              children: <Widget>[
+                FileIcon(
+                  style: fileIconStyleFor(task.type),
+                  thumbnailPath: task.type == MediaType.image
+                      ? task.savedPath
+                      : null,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    // 稿子 .dl-bar / .dl-meta 的 margin-top 都是 10。
+                    spacing: 10,
+                    children: <Widget>[
+                      Text(
+                        task.fileName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? scheme.onSurface : AppColors.text1,
                         ),
                       ),
-                    ...?_metaRow(context, status),
-                  ],
+                      // 完成态不再画满值进度条（稿子完成卡没有 bar）；其余
+                      // 状态一律用确定值：value 传 null 会变成来回跑的不
+                      // 确定动画，暂停 / 取消后看起来像还在下载。
+                      // 等待网络冻在原处，失败停在断点。
+                      // 轨道色对应稿子 .bar 的 fill-2。
+                      if (status != DownloadStatus.completed)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: LinearProgressIndicator(
+                            value: task.progress.value,
+                            minHeight: 6,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                          ),
+                        ),
+                      ...?_metaRow(context, status),
+                    ],
+                  ),
                 ),
-              ),
-              _Menu(task: task),
-            ],
+                _Menu(task: task),
+              ],
+            ),
           ),
         );
       },
