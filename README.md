@@ -1,11 +1,11 @@
-<p align="center"><img src="docs/screenshot/logo.png" width="96"></p>
+<p align="center"><img src="docs/screenshot/logo.png" width="128"></p>
 
-# Sniffing Browser
+# Sniffing Browser（嗅探浏览器）
 
-跨端媒体嗅探下载器。内置浏览器打开网页，自动捕获页面里的图片、音频、视频、HLS 与 DASH
-资源，支持下载、转码、下载库管理与导出到系统相册 / 音乐。
+跨端媒体嗅探浏览器。打开网页，自动捕获页面里的图片、音频、视频、HLS 与 DASH资源，支持下载、转码、下载库管理与导出到系统相册 / 音乐。
 
 目标平台：**Android、Windows**（HarmonyOS NEXT 规划中）。一套 Flutter/Dart 代码。
+（windows设计稿规划中......）
 
 ## 功能
 
@@ -20,8 +20,7 @@
 ### 浏览器与多页签
 
 两层顶栏：前进后退 / 地址栏 / 刷新（加载中变停止），搜索引擎切换，
-页签、下载、诊断入口。每个页签独立 WebView（同时最多 4 个，超出按最久未用回收），
-SPA 站点（哔哩哔哩等）的前进后退与地址栏正常联动。
+页签、下载、诊断入口。每个页签独立 WebView（同时最多 4 个，超出按最久未用回收）
 
 <p align="center"><img src="docs/screenshot/tabs.jpg" width="200"></p>
 
@@ -84,7 +83,6 @@ HLS / DASH 分片并发（1~12）、HTTP / SOCKS5 代理、站点规则、登录
 3. **下载**：点「下载」入队；流媒体先选清晰度 / 音轨。顶栏下载图标看进度
 4. **转格式**：下载项菜单「转为 MP3 / MP4」，进度在「转换」页
 5. **管理**：下载库按类型浏览、批量删 / 批量转码；完成后自动导出到系统相册 / 音乐
-   （可在设置里改）
 6. **出问题**：设置 → 排查 → 运行日志，可搜索过滤、导出文本
 
 ## 技术栈
@@ -126,15 +124,14 @@ Windows 构建前提（WebView2、NuGet）、打绿包内置 ffmpeg、代理环�
 - **Android**：USB 真机运行中；嗅探、MediaStore 导出、原生 FFmpegKit 转 MP3 已真机验证
 - **HarmonyOS NEXT**：嗅探代码已写、未验证；`ohos/` 工程未生成（需 Flutter-OH SDK）
 
-明确不做 / 暂不可行的：DRM 内容、微信视频号（无网页播放页，链接与会话绑定）、
-B 站 / YouTube 签名拼流（需站点签名，详见 tech-design 5.9）。
+明确不做 / 暂不可行的：DRM 内容、微信视频号（无网页播放页，链接与会话绑定）
 
 ## 作者
 
-- **鹏多多**（[993080086@qq.com](mailto:993080086@qq.com)）— 项目作者
-- **GLM-5.3-Flash**（[Z.ai](https://z.ai)）— AI 结对开发
-- **Hy4-flash** — AI 结对开发
+- [**鹏多多**](https://github.com/wp993080086) — 项目作者
+- **GLM-5.3-Flash** — TraeCode CN
+- **Hy4 flash** — WorkBuddy
 
 ## 协议
 
-[MIT](LICENSE) © 2026 鹏多多, GLM-5.3-Flash, Hy4-flash
+[MIT](LICENSE) © 2026 鹏多多, GLM-5.3-Flash, Hy4 flash
