@@ -59,10 +59,31 @@ void main() {
       expect(result.length, 120);
     });
 
-    test('普通媒体类型不加标题', () {
+    test('普通视频 / 音频加标题前缀，最多取前 6 个字', () {
+      expect(
+        DownloadQueue.fileNameWithPageTitle('clip.mp4', MediaType.video, '哔哩哔哩'),
+        '哔哩哔哩_clip.mp4',
+      );
+      expect(
+        DownloadQueue.fileNameWithPageTitle(
+          'clip.mp4',
+          MediaType.video,
+          '这是一个超过六个字的标题',
+        ),
+        '这是一个超过_clip.mp4',
+      );
+      expect(
+        DownloadQueue.fileNameWithPageTitle('song.mp3', MediaType.audio, '某某音乐'),
+        '某某音乐_song.mp3',
+      );
+      expect(
+        DownloadQueue.fileNameWithPageTitle('clip.mp4', MediaType.video, ''),
+        'clip.mp4',
+      );
+    });
+
+    test('图片等一眼能认出的类型不加标题', () {
       for (final MediaType type in <MediaType>[
-        MediaType.video,
-        MediaType.audio,
         MediaType.image,
         MediaType.other,
       ]) {

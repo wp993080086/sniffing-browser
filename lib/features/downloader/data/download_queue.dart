@@ -1283,9 +1283,13 @@ class DownloadQueue extends ChangeNotifier {
 
   /// HLS / DASH 清单文件名带上来源页标题：`playlist.m3u8` → `playlist_某某视频.m3u8`。
   ///
-  /// 只处理清单 —— 图片/音频/普通视频的文件名本身通常就有辨识度，
-  /// 而 m3u8 / mpd 几乎每个站都叫 playlist / index / manifest，
-  /// 不加来源根本分不清。
+  /// 文件名加来源页标题，跨页面下载同名文件时才分得清是谁。
+  ///
+  /// - 流媒体清单（m3u8 / mpd）：几乎每个站都叫 playlist / index，标题做
+  ///   **后缀**（`playlist_标题.m3u8`）；
+  /// - 普通视频 / 音频：文件名本身有辨识度，标题做**前缀**更好认，最多取
+  ///   前 6 个字（`哔哩哔哩_dsdsdsfsaga.mp4`）；
+  /// - 图片等一眼能认出来的不加。
   @visibleForTesting
   static String fileNameWithPageTitle(
     String fileName,
@@ -1293,12 +1297,18 @@ class DownloadQueue extends ChangeNotifier {
     String? pageTitle,
   ) {
     final String title = pageTitle?.trim() ?? '';
-    if ((type != MediaType.hls && type != MediaType.dash) || title.isEmpty) {
+    if (title.isEmpty) return fileName;
+    final bool isStream = type == MediaType.hls || type == MediaType.dash;
+    if (!isStream && type != MediaType.video && type != MediaType.audio) {
       return fileName;
     }
     final String ext = p.extension(fileName);
     final String base = p.basenameWithoutExtension(fileName);
-    return StoragePaths.sanitizeFileName('${base}_$title$ext');
+    if (isStream) {
+      return StoragePaths.sanitizeFileName('${base}_$title$ext');
+    }
+    final String prefix = title.length > 6 ? title.substring(0, 6) : title;
+    return StoragePaths.sanitizeFileName('${prefix}_$base$ext');
   }
 
   String _fallbackFileName(String url, MediaType type) {
