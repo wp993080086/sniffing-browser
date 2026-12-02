@@ -42,9 +42,11 @@ class DownloadTile extends ConsumerWidget {
       ]),
       builder: (BuildContext context, Widget? child) {
         final DownloadStatus status = task.status;
-        // 稿子下载页 .dl-card（AppCard）：状态徽章贴右上角，meta 行单行
-        // 「速度 · 大小」。
+        // 稿子下载页 .dl-card（AppCard）：min-height 96 内容垂直居中，
+        // 状态徽章贴右上角；三段布局 图标 | 信息列 | 更多按钮（⋮ 对齐
+        // 稿子 dl-top，与整卡垂直居中）。meta 行单行「速度 · 大小」。
         return AppCard(
+          minHeight: 96,
           badge: _StatusBadge(status: status),
           child: Row(
             spacing: 12,
@@ -58,45 +60,41 @@ class DownloadTile extends ConsumerWidget {
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  // 稿子 .dl-bar / .dl-meta 的 margin-top 都是 10。
+                  spacing: 10,
                   children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            task.fileName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? scheme.onSurface
-                                  : AppColors.text1,
-                            ),
-                          ),
-                        ),
-                        _Menu(task: task),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
-                      child: LinearProgressIndicator(
-                        // 一律用确定值：value 传 null 会变成来回跑的不
-                        // 确定动画，暂停 / 取消后看起来像还在下载。
-                        // 等待网络冻在原处，失败停在断点。
-                        // 轨道色对应稿子 .bar 的 fill-2。
-                        value: task.progress.value,
-                        minHeight: 6,
-                        backgroundColor: scheme.surfaceContainerHighest,
+                    Text(
+                      task.fileName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? scheme.onSurface
+                            : AppColors.text1,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    // 完成态不再画满值进度条（稿子完成卡没有 bar）；其余
+                    // 状态一律用确定值：value 传 null 会变成来回跑的不
+                    // 确定动画，暂停 / 取消后看起来像还在下载。
+                    // 等待网络冻在原处，失败停在断点。
+                    // 轨道色对应稿子 .bar 的 fill-2。
+                    if (status != DownloadStatus.completed)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: task.progress.value,
+                          minHeight: 6,
+                          backgroundColor: scheme.surfaceContainerHighest,
+                        ),
+                      ),
                     ...?_metaRow(context, status),
                     _TranscodeStatus(task: task),
                   ],
                 ),
               ),
+              _Menu(task: task),
             ],
           ),
         );
@@ -122,20 +120,43 @@ class DownloadTile extends ConsumerWidget {
     final bool isError =
         status == DownloadStatus.failed || status == DownloadStatus.canceled;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color color = isError ? scheme.error : scheme.onSurfaceVariant;
-    final List<String> parts = <String>[
-      if (status == DownloadStatus.running && task.speed.value > 0)
-        FormatUtil.speed(task.speed.value),
-      ?text,
-    ];
-    if (parts.isEmpty) return null;
+    final String? speed =
+        status == DownloadStatus.running && task.speed.value > 0
+        ? FormatUtil.speed(task.speed.value)
+        : null;
+    if (speed == null && text == null) return null;
     return <Widget>[
-      Text(
-        parts.join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(fontSize: 11, color: color),
-      ),
+      if (speed == null)
+        Text(
+          text!,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 11, color: color),
+        )
+      else
+        // 稿子 .dl-meta .speed：速度数字用更亮的 text-2，与灰色说明分层。
+        Text.rich(
+          TextSpan(
+            style: TextStyle(fontSize: 11, color: color),
+            children: <InlineSpan>[
+              TextSpan(
+                text: speed,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? scheme.onSurface : AppColors.text2,
+                ),
+              ),
+              if (text != null) ...<InlineSpan>[
+                const TextSpan(text: ' · '),
+                TextSpan(text: text),
+              ],
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
     ];
   }
 
@@ -496,29 +517,26 @@ class _TranscodeStatus extends ConsumerWidget {
             color = scheme.onSurfaceVariant;
         }
 
-        return Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(
-                  text,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: color),
-                ),
+        return Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: color),
               ),
-              if (current.status == TranscodeStatus.running)
-                IconButton(
-                  icon: const Icon(Icons.close, size: 14),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  tooltip: '取消转换',
-                  onPressed: () =>
-                      ref.read(transcodeQueueProvider).cancel(current.id),
-                ),
-            ],
-          ),
+            ),
+            if (current.status == TranscodeStatus.running)
+              IconButton(
+                icon: const Icon(Icons.close, size: 14),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: '取消转换',
+                onPressed: () =>
+                    ref.read(transcodeQueueProvider).cancel(current.id),
+              ),
+          ],
         );
       },
     );

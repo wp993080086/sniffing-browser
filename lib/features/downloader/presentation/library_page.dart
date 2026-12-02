@@ -141,6 +141,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             child: matched.isEmpty
                 ? _Empty(hasQuery: query.isNotEmpty)
                 : ListView(
+                    // 稿子 .file-list：padding 6px 16px 90px，卡片间距由
+                    // 卡片自身底部留白提供。
+                    padding: const EdgeInsets.only(top: 6),
                     children: <Widget>[
                       for (final LibraryGroup group in LibraryGroup.values)
                         if (matched.any(
@@ -342,7 +345,8 @@ class _LibraryTile extends ConsumerWidget {
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 3,
+            // 稿子 .f-meta margin-top:10。
+            spacing: 10,
             children: <Widget>[
               Text(
                 task.fileName,
@@ -448,7 +452,8 @@ class _LibraryTile extends ConsumerWidget {
     );
 
     return PressableScale(
-      scale: 0.985,
+      // 稿子 .file-card:active { transform:scale(.98) }。
+      scale: 0.98,
       onTap: selecting
           ? () => onToggle(task.id)
           : () async {

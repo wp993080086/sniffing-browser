@@ -61,14 +61,15 @@ class DownloadPage extends ConsumerWidget {
       ),
       body: tasks.isEmpty
           ? const _Empty()
-          // 稿子 .dl-list：卡片列表，上下留白对齐转换页 .job-list 的模式。
-          : ListView.builder(
+          // 稿子 .dl-list：padding 6px 16px，卡片间距 12（.dl-card
+          // margin-top），首卡不叠加 margin。
+          : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
               itemCount: tasks.length,
-              itemBuilder: (BuildContext context, int index) => Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: DownloadTile(task: tasks[index]),
-              ),
+              separatorBuilder: (BuildContext context, int index) =>
+                  const SizedBox(height: 12),
+              itemBuilder: (BuildContext context, int index) =>
+                  DownloadTile(task: tasks[index]),
             ),
     );
   }

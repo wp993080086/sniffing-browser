@@ -45,7 +45,8 @@ class ResourceTile extends ConsumerWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
+                // 稿子 .res-kind margin-top:10。
+                spacing: 10,
                 children: <Widget>[
                   _TileText(
                     item.fileName ?? item.url,

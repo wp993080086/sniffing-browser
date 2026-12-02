@@ -65,3 +65,13 @@
 
 - 内容：用户反馈空态抽屉还是矮——.drawer 用的 max-height:80% 只是上限，空态内容少按内容收缩；改为固定 height:80%，有值/空态两屏统一（.phone 844px 固定高，百分比生效）
 - 结果：设计稿目测验证通过；未 commit
+
+## 追加：按更新稿还原 Flutter 样式（同日第十一轮）
+
+- 内容：用户确认设计稿更新（sniff/downloads/download-tasks），逐项对比还原，三处有意偏离经用户确认保留（下载库分组标题 / meta 含容器格式 / 失败原因红色）
+  1. `resource_tile.dart`：名称与类型行间距 3→10（稿子 .res-kind margin-top）
+  2. `library_page.dart`：名称与 meta 间距 3→10（.f-meta margin-top）；卡片按压缩放 0.985→0.98（.file-card:active）；列表顶部补 padding 6（.file-list）
+  3. `download_tile.dart`：名称与进度条间距 8→10（.dl-bar margin-top），Column 改 spacing:10；⋮ 菜单移出名称行、与图标/信息列构成稿子 dl-top 三段布局（整卡垂直居中）；meta 行速度数字改 text-2 亮色（.dl-meta .speed，font-num 跨平台无意义未引字体）；完成态不再画满值进度条（稿子完成卡无 bar，失败/等待仍冻结断点保功能）
+  4. `app_card.dart`：新增 `minHeight` 参数（constraints + centerLeft 对齐，稿子 .dl-card min-height:96 内容垂直居中），DownloadTile 传 96
+  5. `download_page.dart`：ListView.builder → separated，去掉首卡叠加的 top:12（稿子首卡顶距 6）
+- 结果：flutter analyze 零 issue；download_tile_test 9/9 通过
