@@ -177,7 +177,6 @@ class _TabCard extends ConsumerWidget {
         Navigator.of(context).pop();
       },
       child: Container(
-        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: active
               ? (isDark ? scheme.primaryContainer : AppColors.brand1)
@@ -196,10 +195,15 @@ class _TabCard extends ConsumerWidget {
                 ]
               : null,
         ),
+        // 内边距由内容层自己承担：关闭键按稿子是贴着卡片角的绝对定位
+        // （.close-btn top:2px right:2px），套在 padding 里会往内缩一圈，
+        // 看起来卡在圆角和文字之间，就是「布局乱」的来源。
         child: Stack(
           children: <Widget>[
             Positioned.fill(
-              child: tab.pinned
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: tab.pinned
                   // 起始页：固定不可关闭，图标 + 文案居中
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -233,9 +237,10 @@ class _TabCard extends ConsumerWidget {
                                 : AppColors.text3,
                           ),
                         ),
-                        Text(
-                          _title(tab),
-                          maxLines: 1,
+                          // 稿子 .name：标题超宽省略；放宽到两行更容易认出页面。
+                          Text(
+                            _title(tab),
+                            maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
@@ -244,13 +249,14 @@ class _TabCard extends ConsumerWidget {
                             color: isDark ? scheme.onSurface : AppColors.text1,
                           ),
                         ),
-                        const Spacer(),
-                        // 稿子 .preview：56px 渐变浅底预览块。
-                        // Flexible：系统字体放大、文字变高时预览块收缩让位，
-                        // 而不是把卡片内容挤出底部（overflow）。
-                        Flexible(
+                        // 稿子 .preview：渐变浅底预览块（margin-top:auto 贴底）。
+                        // 必须 Expanded + 撑满宽度：Container 不定宽会缩成
+                        // 图标大小（CSS 块级元素默认撑满一行，Flutter 不是）；
+                        // 与 Spacer 分剩余空间会把块压扁、标题下留大空隙。
+                        // 字体放大、文字变高时块体收缩让位，不会溢出。
+                        Expanded(
                           child: Container(
-                            height: 56,
+                            width: double.infinity,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 begin: Alignment.bottomCenter,
@@ -278,13 +284,15 @@ class _TabCard extends ConsumerWidget {
                         ),
                       ],
                     ),
+              ),
             ),
             // 起始页没有关闭键：它是浏览器的一部分，不是用户开的窗口。
-            // 稿子 .close-btn:active { background:var(--fill-2); transform:scale(.85) }
+            // 稿子 .close-btn：top:2px right:2px 贴卡片角（图标中心距角 18px）；
+            // :active { background:var(--fill-2); transform:scale(.85) }
             if (!tab.pinned)
               Positioned(
-                top: 0,
-                right: 0,
+                top: 2,
+                right: 2,
                 child: Tooltip(
                   message: '关闭页签',
                   child: PressableScale(
