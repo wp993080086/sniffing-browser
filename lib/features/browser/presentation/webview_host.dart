@@ -650,6 +650,12 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
           AppLog.instance.bump('webview.progress.$progress');
         }
       },
+      // SPA 站点（哔哩哔哩等）换页走 history.pushState，不触发
+      // loadStart/loadStop —— 顶栏前进后退的可用态和地址栏全靠这里刷新。
+      onUpdateVisitedHistory:
+          (InAppWebViewController controller, WebUri? url, bool? isReload) {
+            _tabs.handleVisitedHistory(_tab.id, url);
+          },
       onReceivedError: useErrorCallback
           ? (
               InAppWebViewController controller,

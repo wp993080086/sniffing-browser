@@ -95,5 +95,19 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     dividerTheme: const DividerThemeData(color: AppColors.border, thickness: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    // 平台视图（WebView）无法被 SnapshotWidget 光栅化：zoom 转场对被盖住的
+    // 路由做快照时，WebView 的原生视图会脱离 Flutter 场景直接浮在最上层，
+    // 这就是「首页按钮打开二级页时闪现已打开页面」。关掉快照让路由子树按
+    // 普通方式逐帧绘制（WebView 本身在转场期间已被 Offstage 停绘）。
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: <TargetPlatform, PageTransitionsBuilder>{
+        TargetPlatform.android: ZoomPageTransitionsBuilder(
+          allowSnapshotting: false,
+        ),
+        TargetPlatform.windows: ZoomPageTransitionsBuilder(
+          allowSnapshotting: false,
+        ),
+      },
+    ),
   );
 }

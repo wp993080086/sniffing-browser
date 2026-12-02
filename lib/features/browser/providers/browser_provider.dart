@@ -194,6 +194,32 @@ class BrowserController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// SPA 路由变化（history.pushState / replaceState）不触发
+  /// onLoadStart / onLoadStop，前进后退可用态会一直停在进入站点时的旧值
+  /// ——典型症状是「哔哩哔哩点进视频详情页，后退按钮还是灰的」。
+  /// WebView 的 onUpdateVisitedHistory 对这类导航也会回调，在这里刷新。
+  Future<void> handleVisitedHistory(WebUri? url) async {
+    final String next = url?.toString() ?? _currentUrl;
+    bool back = _canGoBack;
+    bool forward = _canGoForward;
+    final InAppWebViewController? web = _web;
+    if (web != null) {
+      try {
+        back = await web.canGoBack();
+        forward = await web.canGoForward();
+      } catch (_) {
+        // 原生侧没就绪时可能抛异常，保持旧值即可。
+      }
+    }
+    if (next == _currentUrl && back == _canGoBack && forward == _canGoForward) {
+      return;
+    }
+    _currentUrl = next;
+    _canGoBack = back;
+    _canGoForward = forward;
+    notifyListeners();
+  }
+
   void handleProgress(int value) {
     progress.value = (value / 100).clamp(0.0, 1.0);
   }

@@ -318,6 +318,15 @@ class TabManager extends ChangeNotifier {
     if (tabId == activeTab.id) notifyListeners();
   }
 
+  /// SPA 路由变化（pushState）不触发 loadStart/Stop，顶栏的前进后退
+  /// 可用态和地址栏要靠这里刷新。
+  Future<void> handleVisitedHistory(String tabId, WebUri? url) async {
+    final BrowserTab? tab = _byId(tabId);
+    if (tab == null) return;
+    await tab.page.handleVisitedHistory(url);
+    if (tabId == activeTab.id) notifyListeners();
+  }
+
   void handleProgress(String tabId, int value) {
     // 只更新该页签自己的 progress；转发到顶栏由 _bindProgress 负责。
     _byId(tabId)?.page.handleProgress(value);
