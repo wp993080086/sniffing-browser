@@ -32,6 +32,10 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
+# CI 的 VS2026 (MSVC 14.52) 把 <experimental/coroutine> 弃用提升为编译错误 STL1011，
+# flutter_inappwebview_windows 仍引用旧头文件，定义该宏临时压制（旧版 MSVC 无影响）。
+add_definitions(-D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by
