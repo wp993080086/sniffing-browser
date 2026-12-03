@@ -8,6 +8,12 @@
         <!-- Android 12+ 的系统启动画面背景（低版本自动忽略该属性）；
              不设的话默认跟主题 colorBackground 走，颜色对不上。 -->
         <item name="android:windowSplashScreenBackground">@color/launch_surface_light</item>
+        <!-- Android 12+ 系统启动画面的图标与图标底色。不设图标时系统会回退到
+             默认 launcher（adaptive）图标，部分 ROM 会给它加深色底，圆角的
+             透明区就露出黑角。显式指定洗干净的 PNG + 与背景同色的图标底，
+             消除这条 OEM 差异。低版本自动忽略这两个属性。 -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_surface_light</item>
         <!-- Theme.Light 的状态栏默认是黑色，就是启动时「顶部一节黑」的来源。
              设成与顶栏同色；Flutter 首帧后由 BrowserHeader 的 AnnotatedRegion 接管。 -->
         <item name="android:statusBarColor">@color/launch_surface_light</item>
