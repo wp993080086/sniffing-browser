@@ -30,8 +30,10 @@ enum _Stage { input, loading, done, failed }
 /// 真实的 WebView，注入 [DouyinHook] 读页面自己拿到的接口响应，拿到直链就把
 /// WebView 拆掉，只留结果卡片和下载按钮。
 ///
-/// WebView 是**可见**的，不藏在 Offstage 后面：抖音的详情接口有时要求登录或
-/// 弹验证，用户能直接在上面操作，比对着一个「解析失败」干瞪眼强。
+/// WebView 在解析期间**不可见**：定位到屏幕外继续跑页面和注入脚本，前台只放
+/// 解析动画。不能用 Offstage / 透明 —— 前者会让 platform view 停摆，后者在
+/// Android 上盖不住原生层。代价是页面要求登录/验证时用户没法直接操作，因此
+/// 除了详情接口还有分享页 SSR 这条兜底路线。
 class VideoResolverPage extends ConsumerStatefulWidget {
   const VideoResolverPage({super.key});
 
@@ -66,6 +68,15 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   /// 详情接口等这么久还没结果，就换分享页的 SSR 数据再试一次。
   static const Duration _shareAfter = Duration(seconds: 12);
+
+  /// 首轮失败后再自动试一次；第二次仍失败才落到失败页。抖音偶尔首轮拿不到
+  /// 数据，重载一次页面就能命中。输入类错误（没找到链接）不走重试。
+  static const int _maxRetries = 1;
+  int _retryCount = 0;
+
+  /// InAppWebView 的 key，重试时自增以强制重建 WebView、重新加载页面并重新
+  /// 注入脚本（同一 controller reload 不保证 userScript 重跑）。
+  int _attempt = 0;
 
   @override
   void initState() {
@@ -123,6 +134,8 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
       _targetUrl = url;
       _error = '';
       _shareTried = null;
+      _retryCount = 0;
+      _attempt++;
     });
     _armTimers(url);
   }
@@ -193,6 +206,22 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
     _shareFallback?.cancel();
     _collectTimer?.cancel();
     _collectTimer = null;
+
+    if (_retryCount < _maxRetries) {
+      _retryCount++;
+      logWarn('Resolver', '$message 自动重试 $_retryCount/$_maxRetries');
+      // 保持在 loading，只换 WebView 的 key 让它重建：重新加载页面、重新注入
+      // 脚本，让首轮没赶上的详情请求再发一次。批次和分享页降级也要归零。
+      _batch.clear();
+      _web = null;
+      setState(() {
+        _shareTried = null;
+        _attempt++;
+      });
+      _armTimers(_targetUrl!);
+      return;
+    }
+
     setState(() {
       _stage = _Stage.failed;
       _error = message;
@@ -284,7 +313,30 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
               ],
             ),
           ),
-          Expanded(child: _content()),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 280),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (Widget child, Animation<double> animation) {
+                return FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(
+                      begin: 0.98,
+                      end: 1,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              // 阶段切换要有 key，否则 idle / failed 都是 Center 不会触发过渡。
+              child: KeyedSubtree(
+                key: ValueKey<_Stage>(_stage),
+                child: _content(),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -344,57 +396,25 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
   }
 
   Widget _loadingView() {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
+    return Stack(
+      clipBehavior: Clip.none,
       children: <Widget>[
-        // 稿子 .parsing-tip：品牌浅底状态条。状态条和 WebView 上下排，不叠放：
-        // Android 的 platform view 会盖在 Flutter 图层上面，Stack 里那些提示
-        // 文字会被页面整个遮掉。
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          decoration: BoxDecoration(
-            color: isDark ? scheme.primaryContainer : AppColors.brand1,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isDark
-                  ? scheme.primary.withValues(alpha: 0.3)
-                  : AppColors.brand2,
-            ),
-          ),
-          child: Row(
-            children: <Widget>[
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: isDark ? scheme.primary : AppColors.brand5,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '正在解析…页面卡住时可以手动点一下播放',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: isDark
-                        ? scheme.onPrimaryContainer
-                        : AppColors.brand8,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
+        // WebView 必须留在 widget 树里且有真实尺寸，注入脚本才会跑。挪到屏幕外
+        // 只是不让它出现在界面上；Android 的 platform view 会盖在 Flutter 图层
+        // 上面，所以不能靠不透明前景遮，只能整体移走。
+        Positioned(
+          left: -12000,
+          top: 0,
+          width: 400,
+          height: 800,
           child: InAppWebView(
+            // 重试时换 key 强制重建：同一 controller reload 不保证注入脚本重跑。
+            key: ValueKey<int>(_attempt),
             initialUrlRequest: URLRequest(url: WebUri(_targetUrl!)),
             initialSettings: InAppWebViewSettings(
               javaScriptEnabled: true,
-              mediaPlaybackRequiresUserGesture: false,
+              // 藏起来之后不能让页面自动出声；接口请求不依赖视频播放。
+              mediaPlaybackRequiresUserGesture: true,
               // 嗅探那一套全关掉：这里只要页面自己跑起来，不需要我们看每个请求。
               useShouldInterceptRequest: false,
               useOnLoadResource: false,
@@ -441,6 +461,13 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
                 // 页面可能正在跳转，扫不到就算了，还有定时补扫兜着。
               }
             },
+          ),
+        ),
+        Positioned.fill(
+          child: _ParsingIndicator(
+            retryLabel: _retryCount > 0
+                ? '重试中 $_retryCount/$_maxRetries'
+                : null,
           ),
         ),
       ],
@@ -562,6 +589,141 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 解析中的全屏指示：进度环 + 中心链接图标 + 呼吸光晕。
+/// 单独成组件是为了把 AnimationController 的生命周期收在这里，随 loading 阶段的
+/// widget 一起销毁，不留悬挂的 ticker。
+class _ParsingIndicator extends StatefulWidget {
+  const _ParsingIndicator({this.retryLabel});
+
+  /// 非空时显示「重试中 n/m」小字。
+  final String? retryLabel;
+
+  @override
+  State<_ParsingIndicator> createState() => _ParsingIndicatorState();
+}
+
+class _ParsingIndicatorState extends State<_ParsingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color brand = isDark ? scheme.primary : AppColors.brand5;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            SizedBox(
+              width: 108,
+              height: 108,
+              child: AnimatedBuilder(
+                animation: _breath,
+                builder: (BuildContext context, Widget? child) {
+                  final double t = _breath.value;
+                  return Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      // 呼吸光晕：缩放 + 淡入淡出，给等待过程一点生命感。
+                      Transform.scale(
+                        scale: 0.86 + 0.14 * t,
+                        child: Container(
+                          width: 108,
+                          height: 108,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: brand.withValues(alpha: 0.08 + 0.10 * t),
+                          ),
+                        ),
+                      ),
+                      Container(
+                        width: 80,
+                        height: 80,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isDark ? scheme.surface : Colors.white,
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: brand.withValues(alpha: 0.16 + 0.10 * t),
+                              blurRadius: 16 + 8 * t,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 72,
+                        height: 72,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: brand,
+                          backgroundColor: brand.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      DesignIcon('link', size: 24, color: brand),
+                    ],
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              '正在解析…',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: isDark ? scheme.onSurface : AppColors.text1,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '正在读取视频信息，请稍候',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.6,
+                color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+              ),
+            ),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: widget.retryLabel == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      // 换 key 让每次重试都重新淡入。
+                      key: ValueKey<String>(widget.retryLabel!),
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        widget.retryLabel!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark
+                              ? scheme.onSurfaceVariant
+                              : AppColors.text3,
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
