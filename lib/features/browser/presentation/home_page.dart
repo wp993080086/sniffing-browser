@@ -122,14 +122,14 @@ class _StartSearchState extends State<_StartSearch> {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final bool focused = _focus.hasFocus;
+    final Color hint = isDark ? scheme.onSurfaceVariant : AppColors.text3;
     final Color border = focused
         ? AppColors.brand5
         // 稿子 --border-strong；深色下换主题描边，别用浅色 token 糊成一片
-        : (isDark
-              ? Theme.of(context).colorScheme.outline
-              : AppColors.borderStrong);
+        : (isDark ? scheme.outline : AppColors.borderStrong);
 
     return Container(
       height: 52,
@@ -154,13 +154,7 @@ class _StartSearchState extends State<_StartSearch> {
       child: Row(
         children: <Widget>[
           // 对应稿子 --text-3（text-1 的 40% 不透明度）
-          DesignIcon(
-            'search',
-            size: 20,
-            color: isDark
-                ? Theme.of(context).colorScheme.onSurfaceVariant
-                : AppColors.text3,
-          ),
+          DesignIcon('search', size: 20, color: hint),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -169,11 +163,11 @@ class _StartSearchState extends State<_StartSearch> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               style: const TextStyle(fontSize: 14),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
                 hintText: '输入网址或搜索词',
-                hintStyle: TextStyle(fontSize: 14, color: AppColors.text3),
+                hintStyle: TextStyle(fontSize: 14, color: hint),
               ),
               onSubmitted: widget.onSubmit,
             ),

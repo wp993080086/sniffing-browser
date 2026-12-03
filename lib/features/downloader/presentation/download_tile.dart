@@ -214,21 +214,33 @@ class _StatusBadge extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final (Color bg, Color fg, String label) = switch (status) {
-      DownloadStatus.running => (AppColors.infoBg, AppColors.info, '下载中'),
+      DownloadStatus.running => (
+        AppColors.infoBg,
+        isDark ? AppColors.darkInfo : AppColors.info,
+        '下载中',
+      ),
       DownloadStatus.completed => (
         AppColors.successBg,
-        AppColors.success,
+        isDark ? AppColors.darkSuccess : AppColors.success,
         '已完成',
       ),
       DownloadStatus.waitingNetwork => (
         AppColors.warningBg,
-        AppColors.warning,
+        isDark ? AppColors.darkWarning : AppColors.warning,
         // 不写「等待网络」：403 等原因触发的等待也会进这里，meta 行的
         // 倒计时会给出具体原因。
         '等待重试',
       ),
-      DownloadStatus.failed => (AppColors.errorBg, AppColors.error, '下载失败'),
-      DownloadStatus.canceled => (AppColors.errorBg, AppColors.error, '已取消'),
+      DownloadStatus.failed => (
+        AppColors.errorBg,
+        isDark ? AppColors.darkError : AppColors.error,
+        '下载失败',
+      ),
+      DownloadStatus.canceled => (
+        AppColors.errorBg,
+        isDark ? AppColors.darkError : AppColors.error,
+        '已取消',
+      ),
       DownloadStatus.pending => (AppColors.fill2, AppColors.text2, '等待中'),
       DownloadStatus.paused => (AppColors.fill2, AppColors.text2, '已暂停'),
     };

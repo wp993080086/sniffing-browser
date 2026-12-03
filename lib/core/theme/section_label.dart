@@ -16,7 +16,12 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    // brand6 是深紫，深色底上对比度不够；不传 darkColor 时用主题 primary。
+    final Color color = isDark
+        ? (darkColor ?? theme.colorScheme.primary)
+        : AppColors.brand6;
     return Padding(
       padding: const EdgeInsets.fromLTRB(2, 4, 2, 8),
       child: Text(
@@ -25,7 +30,7 @@ class SectionLabel extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
-          color: isDark ? (darkColor ?? AppColors.brand6) : AppColors.brand6,
+          color: color,
         ),
       ),
     );

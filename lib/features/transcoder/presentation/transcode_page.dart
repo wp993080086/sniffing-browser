@@ -414,11 +414,23 @@ class _LeadingIcon extends StatelessWidget {
       case TranscodeStatus.running:
         return _ProgressRing(progress: progress);
       case TranscodeStatus.pending:
-        return DesignIcon('clock', size: 52, color: AppColors.warning);
+        return DesignIcon(
+          'clock',
+          size: 52,
+          color: isDark ? AppColors.darkWarning : AppColors.warning,
+        );
       case TranscodeStatus.completed:
-        return DesignIcon('check-circle', size: 52, color: AppColors.success);
+        return DesignIcon(
+          'check-circle',
+          size: 52,
+          color: isDark ? AppColors.darkSuccess : AppColors.success,
+        );
       case TranscodeStatus.failed:
-        return DesignIcon('alert', size: 52, color: AppColors.error);
+        return DesignIcon(
+          'alert',
+          size: 52,
+          color: isDark ? AppColors.darkError : AppColors.error,
+        );
       case TranscodeStatus.canceled:
         return DesignIcon(
           'clock',
