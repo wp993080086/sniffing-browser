@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,7 +32,9 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
   late final TextEditingController _proxyController;
+  late final TextEditingController _sizeController;
   late int _concurrency;
+  late bool _sizeInKb;
 
   @override
   void initState() {
@@ -38,12 +42,43 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final AppSettings settings = ref.read(appSettingsProvider);
     _proxyController = TextEditingController(text: settings.proxy);
     _concurrency = settings.segmentConcurrency;
+    // 整 MB 时用 MB 显示，其余（含 0）用 KB，省得看到 0.9765625 这种数。
+    final int bytes = settings.minResourceSizeBytes;
+    _sizeInKb = bytes % (1024 * 1024) != 0;
+    _sizeController = TextEditingController(
+      text: _sizeInKb
+          ? (bytes / 1024).toStringAsFixed(0)
+          : (bytes / (1024 * 1024)).toStringAsFixed(0),
+    );
   }
 
   @override
   void dispose() {
     _proxyController.dispose();
+    _sizeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _saveSize() async {
+    final double? entered = double.tryParse(_sizeController.text.trim());
+    final int bytes = entered == null || entered <= 0
+        ? 0
+        : (entered * (_sizeInKb ? 1024 : 1024 * 1024)).round();
+    final AppSettings settings = ref.read(appSettingsProvider);
+    await settings.setMinResourceSizeBytes(bytes);
+  }
+
+  /// 切换单位保持字节数不变：1 MB → 1024 KB，而不是变成 1 KB。
+  Future<void> _changeSizeUnit(bool inKb) async {
+    final double? entered = double.tryParse(_sizeController.text.trim());
+    final int bytes = entered == null || entered <= 0
+        ? 0
+        : (entered * (_sizeInKb ? 1024 : 1024 * 1024)).round();
+    setState(() => _sizeInKb = inKb);
+    _sizeController.text = inKb
+        ? (bytes / 1024).toStringAsFixed(0)
+        : (bytes / (1024 * 1024)).toStringAsFixed(0);
+    await _saveSize();
   }
 
   Future<void> _saveProxy() async {
@@ -133,6 +168,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 trailing: _DesignSwitch(
                   value: settings.autoResume,
                   onChanged: settings.setAutoResume,
+                ),
+              ),
+              _SettingRow(
+                title: '过滤小资源',
+                help:
+                    '捕获后先发一个 HEAD 请求读大小，小于阈值的不进列表，'
+                    '读不到就照常显示。只作用于图片 / 视频 / 音频；'
+                    'HLS 的清单只有几 KB，不代表视频大小，不受影响。',
+                desc: '填 0 关闭，改完对新捕获的资源生效',
+                trailing: _SizeInput(
+                  controller: _sizeController,
+                  inKb: _sizeInKb,
+                  onUnitChanged: (bool inKb) =>
+                      unawaited(_changeSizeUnit(inKb)),
+                  onSave: _saveSize,
                 ),
               ),
             ],
@@ -481,6 +531,75 @@ class _QHelpState extends State<_QHelp> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 小资源阈值输入：数字框 + KB/MB 切换，失焦或按回车保存。
+///
+/// 单位切换只换显示和换算基准，不动当前输入值；保存时才折算成字节落盘。
+class _SizeInput extends StatelessWidget {
+  const _SizeInput({
+    required this.controller,
+    required this.inKb,
+    required this.onUnitChanged,
+    required this.onSave,
+  });
+
+  final TextEditingController controller;
+  final bool inKb;
+  final ValueChanged<bool> onUnitChanged;
+  final Future<void> Function() onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = isDark ? scheme.primary : AppColors.brand6;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          width: 52,
+          child: TextField(
+            controller: controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textAlign: TextAlign.right,
+            onSubmitted: (_) => onSave(),
+            onTapOutside: (_) {
+              FocusManager.instance.primaryFocus?.unfocus();
+              onSave();
+            },
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark ? scheme.onSurface : AppColors.text1,
+            ),
+            decoration: const InputDecoration(
+              isCollapsed: true,
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        PressableScale(
+          scale: 0.9,
+          onTap: () => onUnitChanged(!inKb),
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            child: Text(
+              inKb ? 'KB' : 'MB',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: accent,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

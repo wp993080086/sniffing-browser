@@ -1,3 +1,4 @@
+import '../../sniffer/data/resource_size_probe.dart';
 import '../../sniffer/data/sniffer_service.dart';
 import 'browser_provider.dart';
 
@@ -12,7 +13,13 @@ class BrowserTab {
     String? url,
     this.spawnedInBackground = false,
     this.pinned = false,
-  }) : pendingUrl = url {
+    ResourceSizeProbe? sizeProbe,
+    int Function()? minSizeBytes,
+  }) : sniffer = SnifferService(
+         sizeProbe: sizeProbe,
+         minSizeBytes: minSizeBytes,
+       ),
+       pendingUrl = url {
     if (url != null && url.isNotEmpty) {
       page.markExternal(url);
     }
@@ -32,7 +39,7 @@ class BrowserTab {
   final BrowserController page = BrowserController();
 
   /// 这个页签的嗅探结果。
-  final SnifferService sniffer = SnifferService();
+  final SnifferService sniffer;
 
   /// WebView 创建时加载的地址。
   ///

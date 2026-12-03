@@ -9,6 +9,7 @@ import '../../../core/utils/hash_util.dart';
 import '../domain/media_classifier.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
+import 'resource_size_probe.dart';
 
 /// 嗅探结果的持有者。
 ///
@@ -19,6 +20,21 @@ import '../domain/media_type.dart';
 ///
 /// 缺了请求头，下载时几乎一定 403（尤其是 Referer 校验严格的图床和视频站）。
 class SnifferService extends ChangeNotifier {
+  SnifferService({this.sizeProbe, this.minSizeBytes});
+
+  /// 异步探测条目大小。null / 阈值 getter 返回 0 表示不过滤，
+  /// 走原来的「捕获即入列」路径（测试与未注入时都是这条）。
+  final ResourceSizeProbe? sizeProbe;
+  final int Function()? minSizeBytes;
+
+  /// 正在探测中的 id。同一个 URL 在 HEAD 往返期间会被 CDP / WebView
+  /// 重复报上来，用这个挡住重复请求和重复入列。
+  final Set<String> _probing = <String>{};
+
+  /// 页签被 clear / clearAll 时递增，让在途的探测结果失效 ——
+  /// 否则切页后旧页面的资源会姗姗来迟，落到新页签的列表里。
+  int _generation = 0;
+
   final LinkedHashMap<String, MediaItem> _items =
       LinkedHashMap<String, MediaItem>();
 
@@ -35,8 +51,28 @@ class SnifferService extends ChangeNotifier {
 
   /// 列表顺序：内部按「旧 → 新」追加，对外按「新 → 旧」返回。
   /// 这样新增是 O(1)；之前的写法每次插入都要复制整个列表（O(n)）。
-  List<MediaItem> get items =>
-      List<MediaItem>.unmodifiable(_items.values.toList().reversed);
+  ///
+  /// 疑似主清单的 HLS 稳定置顶：它含全部清晰度，是唯一「完整」的下载入口。
+  /// 只在读出口重排，不动 [_items] 的插入顺序 —— 去重、计数、下载配对都
+  /// 按 URL 匹配，不受展示顺序影响。组内仍是新→旧。
+  List<MediaItem> get items {
+    final List<MediaItem> newestFirst = _items.values
+        .toList()
+        .reversed
+        .toList();
+    final List<MediaItem> masters = newestFirst
+        .where(
+          (MediaItem item) =>
+              item.type == MediaType.hls &&
+              MediaClassifier.isLikelyMasterPlaylist(item.url),
+        )
+        .toList();
+    final Set<String> masterIds = masters.map((MediaItem i) => i.id).toSet();
+    return List<MediaItem>.unmodifiable(<MediaItem>[
+      ...masters,
+      ...newestFirst.where((MediaItem i) => !masterIds.contains(i.id)),
+    ]);
+  }
 
   String? get currentPageUrl => _currentPageUrl;
 
@@ -143,8 +179,51 @@ class SnifferService extends ChangeNotifier {
       requestHeaders: headersFor(url),
     );
 
+    final int threshold = minSizeBytes?.call() ?? 0;
+    if (sizeProbe != null &&
+        threshold > 0 &&
+        ResourceSizeProbe.isProbeable(type) &&
+        _probing.add(id)) {
+      // 先探测、后入列：小于阈值的结果永远不出现在列表里，
+      // 用户看不到「先冒出来又消失」的闪烁。失败 / 无长度一律放行。
+      unawaited(_probeThenInsert(item, threshold, _generation));
+      return null;
+    }
+
+    _insert(item);
+    return item;
+  }
+
+  Future<void> _probeThenInsert(
+    MediaItem item,
+    int threshold,
+    int generation,
+  ) async {
+    int? size;
+    try {
+      size = await sizeProbe!.probe(item);
+    } catch (e) {
+      // 探测本身抛错（非网络失败，那些已转成 null）：绝不能因为辅助
+      // 过滤让一条正常资源消失。按「拿不到大小」放行。
+      logDebug('Sniffer', '大小探测异常，放行 ${item.url}: $e');
+    } finally {
+      _probing.remove(item.id);
+    }
+    if (generation != _generation) return;
+    if (size != null && size < threshold) {
+      AppLog.instance.bump('sniffer.filteredSmall');
+      logInfo('Sniffer', '小资源已过滤 ${item.url}（$size B）');
+      return;
+    }
+    _insert(item);
+  }
+
+  void _insert(MediaItem item) {
+    // 在途探测结束后，同 URL 可能已经被别的路径入列（比如 MIME 后来才到）。
+    if (_items.containsKey(item.id)) return;
+
     // 追加到末尾（`items` 会反转成最新在前），O(1)。
-    _items[id] = item;
+    _items[item.id] = item;
 
     // 超出上限时丢掉最旧的，也就是队首。
     while (_items.length > AppConstants.maxSniffedItems) {
@@ -153,7 +232,6 @@ class SnifferService extends ChangeNotifier {
 
     AppLog.instance.bump('sniffer.captured');
     _notifySoon();
-    return item;
   }
 
   /// 合并通知：一次事件风暴只触发一次重建。
@@ -167,6 +245,8 @@ class SnifferService extends ChangeNotifier {
 
   @override
   void dispose() {
+    _generation++;
+    _probing.clear();
     _notifyTimer?.cancel();
     _notifyTimer = null;
     super.dispose();
@@ -182,6 +262,8 @@ class SnifferService extends ChangeNotifier {
   /// 切换页面时清空。列表是按页面聚合的，不清会把上一个页面的资源带过来，
   /// 用户点下载时很容易下错东西。
   void clear() {
+    _generation++;
+    _probing.clear();
     if (_items.isEmpty) return;
     _items.clear();
     _cancelPendingNotify();
@@ -189,6 +271,8 @@ class SnifferService extends ChangeNotifier {
   }
 
   void clearAll() {
+    _generation++;
+    _probing.clear();
     _items.clear();
     _headerCache.clear();
     _cancelPendingNotify();

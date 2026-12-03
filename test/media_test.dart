@@ -3,6 +3,7 @@ import 'package:sniffingbrowser/features/downloader/data/hls/m3u8_models.dart';
 import 'package:sniffingbrowser/features/downloader/data/hls/m3u8_parser.dart';
 import 'package:sniffingbrowser/features/sniffer/data/sniffer_service.dart';
 import 'package:sniffingbrowser/features/sniffer/domain/media_classifier.dart';
+import 'package:sniffingbrowser/features/sniffer/domain/media_item.dart';
 import 'package:sniffingbrowser/features/sniffer/domain/media_type.dart';
 import 'package:sniffingbrowser/features/transcoder/domain/transcode_job.dart';
 
@@ -36,6 +37,38 @@ void main() {
         MediaClassifier.classifyUrl('https://a.com/x.m3u8?token=abc&t=1'),
         MediaType.hls,
       );
+    });
+
+    test('按文件名猜 HLS 主清单', () {
+      // 常见主清单命名。
+      for (final String url in <String>[
+        'https://a.com/master.m3u8',
+        'https://a.com/v/master.m3u8?token=abc',
+        'https://a.com/main.m3u8',
+        'https://a.com/index.m3u8',
+        'https://a.com/playlist.m3u8',
+        'https://a.com/vod/playlist.m3u8',
+      ]) {
+        expect(
+          MediaClassifier.isLikelyMasterPlaylist(url),
+          isTrue,
+          reason: url,
+        );
+      }
+      // 变体带分辨率 / 码率字样，或文件名不含主清单关键词。
+      for (final String url in <String>[
+        'https://a.com/1080p.m3u8',
+        'https://a.com/index_1920x1080.m3u8',
+        'https://a.com/master_4m.m3u8',
+        'https://a.com/video.m3u8',
+        'https://a.com/',
+      ]) {
+        expect(
+          MediaClassifier.isLikelyMasterPlaylist(url),
+          isFalse,
+          reason: url,
+        );
+      }
     });
 
     test('blob 与统计域名被忽略', () {
@@ -88,6 +121,24 @@ void main() {
       expect(sniffer.count, 1);
       sniffer.clear();
       expect(sniffer.count, 0);
+
+      sniffer.dispose();
+    });
+
+    test('疑似主清单的 HLS 稳定置顶，其余保持新→旧', () {
+      final SnifferService sniffer = SnifferService();
+      // 先入一条普通 HLS 变体和一张图片，最后才入 master。
+      sniffer.capture(url: 'https://a.com/index_1080p.m3u8');
+      sniffer.capture(url: 'https://a.com/1.jpg');
+      sniffer.capture(url: 'https://a.com/master.m3u8');
+      sniffer.capture(url: 'https://a.com/2.png');
+
+      expect(sniffer.items.map((MediaItem i) => i.url).toList(), <String>[
+        'https://a.com/master.m3u8',
+        'https://a.com/2.png',
+        'https://a.com/1.jpg',
+        'https://a.com/index_1080p.m3u8',
+      ]);
 
       sniffer.dispose();
     });

@@ -9,6 +9,7 @@ import '../features/browser/providers/tab_manager.dart';
 import '../features/downloader/data/download_queue.dart';
 import '../features/downloader/data/download_store.dart';
 import '../features/downloader/data/file_downloader.dart';
+import '../features/sniffer/data/resource_size_probe.dart';
 import '../features/sniffer/data/sniffer_service.dart';
 import '../features/sniffer/data/thumbnail_cache.dart';
 import '../features/sniffer/data/thumbnail_service.dart';
@@ -23,7 +24,15 @@ import '../features/transcoder/data/transcode_store.dart';
 
 /// 多页签：每个页签一份网页状态和嗅探结果，这里暴露「当前页签」。
 final ChangeNotifierProvider<TabManager> tabManagerProvider =
-    ChangeNotifierProvider<TabManager>((Ref ref) => TabManager());
+    ChangeNotifierProvider<TabManager>((Ref ref) {
+      // read 而不是 watch：设置变化不该重建页签管理器（会把 WebView 全换掉）。
+      // 阈值 getter 每次调用都读最新值，改完设置对后续捕获的条目立刻生效。
+      final AppSettings settings = ref.read(appSettingsProvider);
+      return TabManager(
+        sizeProbe: ResourceSizeProbe(),
+        minSizeBytes: () => settings.minResourceSizeBytes,
+      );
+    });
 
 /// 当前页签的嗅探结果。
 ///

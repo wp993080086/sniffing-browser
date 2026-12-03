@@ -215,6 +215,29 @@ class MediaClassifier {
     return false;
   }
 
+  /// 仅按 URL 文件名猜一条 HLS 是不是 master 主清单（含全部清晰度的那一条）。
+  ///
+  /// 不发请求、不读 m3u8 内容，只做弱提示：命中 master/main/index/playlist 这类
+  /// 常见主清单命名即算，文件名带分辨率 / 码率字样的一律排除（那些是具体变体）。
+  /// 不认 `video` —— 变体也常这么叫，认了会误标一大片。
+  /// 猜错不影响下载 —— 点进去下载器仍会自己解析 playlist。
+  static bool isLikelyMasterPlaylist(String url) {
+    final Uri? uri = Uri.tryParse(url);
+    if (uri == null || uri.pathSegments.isEmpty) return false;
+
+    final String name = Uri.decodeComponent(
+      uri.pathSegments.last,
+    ).toLowerCase();
+    // 变体命名常带 1080p / 1920x1080 / 4m / 2500k 这类清晰度或码率。
+    if (RegExp(r'\d{3,4}p|\d{3,4}x\d{3,4}|\d+[mk]').hasMatch(name)) {
+      return false;
+    }
+    return name.contains('master') ||
+        name.contains('main') ||
+        name.startsWith('index.') ||
+        name.startsWith('playlist.');
+  }
+
   /// 取 URL path 的扩展名，小写，不含点。
   static String extensionOf(String url) {
     final Uri? uri = Uri.tryParse(url);

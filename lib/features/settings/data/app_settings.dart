@@ -52,6 +52,13 @@ class AppSettings extends ChangeNotifier {
   static const int maxSegmentConcurrency = 12;
   static const int defaultSegmentConcurrency = 6;
 
+  /// 嗅探列表过滤小资源的阈值。单位是字节，0 表示不过滤。
+  ///
+  /// 默认 1 MB：几 KB 的几乎都是缩略图 / 图标 / 统计像素，不是用户想下载的东西。
+  /// 上限 1 GB，防止手滑多打几个 0 把正常视频也滤掉。
+  static const int defaultMinResourceSizeBytes = 1024 * 1024;
+  static const int maxMinResourceSizeBytes = 1024 * 1024 * 1024;
+
   File get file =>
       _fileOverride ?? File(p.join(StoragePaths.root.path, 'settings.json'));
 
@@ -63,9 +70,14 @@ class AppSettings extends ChangeNotifier {
   List<SiteRule> _siteRules = <SiteRule>[];
   AfterDownload _afterDownload = AfterDownload.nothing;
   bool _autoResume = true;
+  int _minResourceSizeBytes = defaultMinResourceSizeBytes;
   bool _loaded = false;
 
   int get segmentConcurrency => _segmentConcurrency;
+
+  /// 小于该字节数的图片 / 视频 / 音频不入嗅探列表；0 表示关闭过滤。
+  /// HLS / DASH 不受影响。
+  int get minResourceSizeBytes => _minResourceSizeBytes;
 
   /// 下载完成后自动做什么。
   AfterDownload get afterDownload => _afterDownload;
@@ -116,6 +128,14 @@ class AppSettings extends ChangeNotifier {
       }
       final Object? resume = raw['autoResume'];
       if (resume is bool) _autoResume = resume;
+      final Object? minSize = raw['minResourceSizeBytes'];
+      if (minSize is int) {
+        _minResourceSizeBytes = minSize < 0
+            ? 0
+            : minSize > maxMinResourceSizeBytes
+            ? maxMinResourceSizeBytes
+            : minSize;
+      }
       final Object? rules = raw['siteRules'];
       if (rules is List) {
         _siteRules = rules
@@ -170,6 +190,19 @@ class AppSettings extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setMinResourceSizeBytes(int value) async {
+    final int next = value < 0
+        ? 0
+        : value > maxMinResourceSizeBytes
+        ? maxMinResourceSizeBytes
+        : value;
+    if (next == _minResourceSizeBytes) return;
+    _minResourceSizeBytes = next;
+    logInfo('Settings', '小资源过滤阈值改为 $next B${next == 0 ? "（关闭）" : ""}');
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> setSiteRules(List<SiteRule> rules) async {
     _siteRules = rules
         .where((SiteRule rule) => rule.isValid)
@@ -194,6 +227,7 @@ class AppSettings extends ChangeNotifier {
       'proxy': _proxy,
       'afterDownload': _afterDownload.name,
       'autoResume': _autoResume,
+      'minResourceSizeBytes': _minResourceSizeBytes,
       'siteRules': _siteRules.map((SiteRule r) => r.toJson()).toList(),
     }, 'Settings');
   }

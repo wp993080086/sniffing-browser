@@ -43,4 +43,27 @@ void main() {
 
     expect(find.byType(DiagnosticsPage), findsOneWidget);
   });
+
+  testWidgets('小资源过滤行默认显示 1 MB，单位可切 KB', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: SettingsPage())),
+    );
+    await tester.pump();
+
+    // 默认 1 MB：输入框显示 1，单位按钮是 MB。
+    expect(find.text('过滤小资源'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('MB'), findsOneWidget);
+
+    // 切到 KB：保持字节数不变，显示 1024 KB。
+    await tester.tap(find.text('MB'));
+    await tester.pump();
+    expect(find.text('KB'), findsOneWidget);
+    expect(find.text('1024'), findsOneWidget);
+  });
 }

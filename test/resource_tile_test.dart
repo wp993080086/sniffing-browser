@@ -73,6 +73,42 @@ void main() {
     expect(_designIcon('image'), findsOneWidget);
   });
 
+  testWidgets('HLS 主清单显示主清单标签', (WidgetTester tester) async {
+    final ThumbnailCache cache = ThumbnailCache(
+      loader: (MediaItem item) async => null,
+    );
+    final MediaItem master = MediaItem(
+      id: 'master',
+      url: 'https://example.com/master.m3u8',
+      type: MediaType.hls,
+      firstSeenAt: DateTime(2026, 1, 1),
+      fileName: 'master.m3u8',
+    );
+
+    await _pump(tester, cache, master);
+    await tester.pump();
+
+    expect(find.textContaining('主清单'), findsOneWidget);
+  });
+
+  testWidgets('HLS 变体不显示主清单标签', (WidgetTester tester) async {
+    final ThumbnailCache cache = ThumbnailCache(
+      loader: (MediaItem item) async => null,
+    );
+    final MediaItem variant = MediaItem(
+      id: 'variant',
+      url: 'https://example.com/1080p.m3u8',
+      type: MediaType.hls,
+      firstSeenAt: DateTime(2026, 1, 1),
+      fileName: '1080p.m3u8',
+    );
+
+    await _pump(tester, cache, variant);
+    await tester.pump();
+
+    expect(find.textContaining('主清单'), findsNothing);
+  });
+
   testWidgets('音频不走缩略图，始终是类型图标', (WidgetTester tester) async {
     int calls = 0;
     final ThumbnailCache cache = ThumbnailCache(

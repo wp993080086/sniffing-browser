@@ -10,6 +10,7 @@ import '../../../core/theme/pressable.dart';
 import '../../../core/utils/format_util.dart';
 import '../../browser/presentation/design_icon.dart';
 import '../data/thumbnail_cache.dart';
+import '../domain/media_classifier.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
 import 'download_action.dart';
@@ -56,6 +57,11 @@ class ResourceTile extends ConsumerWidget {
                   Text(
                     <String>[
                       type.label,
+                      // 多条 HLS 里按文件名标出疑似主清单，告诉用户点哪条能拿到
+                      // 全部清晰度；判断是弱提示，不影响下载器的实际解析。
+                      if (type == MediaType.hls &&
+                          MediaClassifier.isLikelyMasterPlaylist(item.url))
+                        '主清单',
                       if (item.contentLength != null)
                         FormatUtil.bytes(item.contentLength),
                       if (item.label != null) item.label!,

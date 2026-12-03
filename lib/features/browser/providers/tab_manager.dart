@@ -3,6 +3,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/logging/app_log.dart';
+import '../../sniffer/data/resource_size_probe.dart';
 import '../../sniffer/data/sniffer_service.dart';
 import 'browser_provider.dart';
 import 'browser_tab.dart';
@@ -21,7 +22,12 @@ export 'browser_provider.dart' show SearchEngine;
 /// 超出的按最后活跃时间淘汰，页签本身不删，切回去时用记下的地址重新加载
 /// （滚动位置和播放进度会丢，这是省内存的代价）。
 class TabManager extends ChangeNotifier {
-  TabManager({this.maxLive = 4, this.maxTabs = 20}) {
+  TabManager({
+    this.maxLive = 4,
+    this.maxTabs = 20,
+    this.sizeProbe,
+    this.minSizeBytes,
+  }) {
     // 常驻起始页。它不是「用户开的窗口」，所以建在 _tabs 里但打上 pinned，
     // 关不掉、不占 WebView 槽位、也不参与导航替换。
     _create(id: homeTabId, activate: true, pinned: true);
@@ -36,6 +42,13 @@ class TabManager extends ChangeNotifier {
 
   /// 常驻起始页的页签 id。
   static const String homeTabId = 'home';
+
+  /// 嗅探条目的异步大小探测。所有页签共用一个实例，并发闸门也是全局的 ——
+  /// 每个页签各开 3 路会在多标签场景下把请求数放大到几十。
+  final ResourceSizeProbe? sizeProbe;
+
+  /// 小资源过滤阈值 getter。按请求现取，设置页改完立刻生效。
+  final int Function()? minSizeBytes;
 
   /// 同时存活的 WebView 数量上限。
   final int maxLive;
@@ -185,6 +198,8 @@ class TabManager extends ChangeNotifier {
       url: url ?? (pinned ? null : AppConstants.startupUrl),
       spawnedInBackground: background,
       pinned: pinned,
+      sizeProbe: sizeProbe,
+      minSizeBytes: minSizeBytes,
     );
     // 新页签首地址（搜索提交 / 新窗口打开 / 隔离跳转）走的是程序化加载，
     // 不放行会被导航守卫当成脚本跳转拦成白屏。
