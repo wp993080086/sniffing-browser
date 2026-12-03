@@ -174,8 +174,8 @@ class DownloadTile extends ConsumerWidget {
   }
 
   /// 下载中 / 暂停时显示进度信息。流媒体没有 Content-Length，
-  /// [DownloadTask.updateSegments] 按已完成分片的平均体积估了一个总量；
-  /// 分片进度是流任务的主要信息，没有字节统计也要显示。
+  /// [DownloadTask.updateSegments] 按已完成分片的平均体积估了一个总量。
+  /// 分片进度交给进度条表达，这里只写字节数 —— 加上分片后一行太长会被省略。
   String? _sizeText(DownloadStatus status) {
     if (status != DownloadStatus.running &&
         status != DownloadStatus.waitingNetwork &&
@@ -183,19 +183,13 @@ class DownloadTile extends ConsumerWidget {
       return null;
     }
     if (task.isStream) {
-      final int segTotal = task.totalSegments ?? 0;
-      final List<String> parts = <String>[
-        if (segTotal > 0) '${task.segmentDone}/$segTotal 分片',
-      ];
       final int received = task.receivedBytes;
+      if (received <= 0) return null;
       final int? total = task.totalBytes;
-      if (received > 0) {
-        final String all = total != null && total > 0
-            ? '约 ${FormatUtil.bytes(total)}'
-            : '未知大小';
-        parts.add('已下载 ${FormatUtil.bytes(received)} / $all');
-      }
-      return parts.isEmpty ? null : parts.join(' · ');
+      final String all = total != null && total > 0
+          ? '约 ${FormatUtil.bytes(total)}'
+          : '未知大小';
+      return '已下载 ${FormatUtil.bytes(received)} / $all';
     }
     final int received = task.receivedBytes;
     final int? total = task.totalBytes;

@@ -202,6 +202,26 @@ class DownloadQueue extends ChangeNotifier {
     _pump();
   }
 
+  /// 页头菜单的「全部开始」：暂停的放回队列，失败 / 已取消的按重试处理。
+  /// 运行中 / 等网络 / 等待中的不动，避免把正在推进的任务重新排一次。
+  void startAll() {
+    bool changed = false;
+    for (final DownloadTask task in _tasks) {
+      if (task.status == DownloadStatus.paused) {
+        _pausedIds.remove(task.id);
+        task.setStatus(DownloadStatus.pending);
+        changed = true;
+      } else if (task.status.canRetry) {
+        _retryTask(task);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _safeNotify();
+    _schedulePersist();
+    _pump();
+  }
+
   /// 通知栏的「取消全部」。和 [pauseAll] 的区别是不保留断点标记。
   void cancelAll() {
     final List<DownloadTask> targets = _tasks
@@ -575,15 +595,20 @@ class DownloadQueue extends ChangeNotifier {
     if (task == null) return;
     if (!task.status.isFinished) return;
 
+    _retryTask(task);
+    _safeNotify();
+    _schedulePersist();
+    _pump();
+  }
+
+  /// 重试的公共部分。单条重试与「全部开始」共用，进度字段不清零。
+  void _retryTask(DownloadTask task) {
     task.error = null;
     task.speed.value = 0;
     // 重来一次可能配到上次还没出现的音频轨，结论要重新得出。
     task.mergedAudio = null;
     _pairRejected.remove(task.id);
     task.setStatus(DownloadStatus.pending);
-    _safeNotify();
-    _schedulePersist();
-    _pump();
   }
 
   void remove(String taskId) {
@@ -695,6 +720,31 @@ class DownloadQueue extends ChangeNotifier {
     _safeNotify();
     _schedulePersist();
   }
+
+  /// 页头菜单的按状态清空：移除匹配的任务，并删除私有目录里的产物。
+  ///
+  /// 先取消进行中的请求、把未结束的任务置为 canceled，避免删记录期间
+  /// 调度器又把 pending 拉起来，或已取消的分片继续写回临时目录。
+  /// 只清完成 / 失败项时，其他任务照常下载。
+  Future<int> clearWhere(bool Function(DownloadTask task) match) async {
+    final List<DownloadTask> targets = _tasks.where(match).toList();
+    final List<String> ids = targets.map((DownloadTask t) => t.id).toList();
+    for (final DownloadTask task in targets) {
+      _pausedIds.remove(task.id);
+      if (task.status.isRunningOrWaiting) {
+        _tokens[task.id]?.cancel('user');
+      }
+      if (!task.status.isFinished) {
+        task.setStatus(DownloadStatus.canceled);
+      }
+    }
+    _safeNotify();
+    _pushNotificationProgress(force: true);
+    return deleteFiles(ids);
+  }
+
+  /// 页头菜单的「清空全部」：[clearWhere] 的全量版本。
+  Future<int> clearAll() => clearWhere((DownloadTask _) => true);
 
   /// 任务从列表里消失后清掉配对相关的记账，避免长时间使用后无限增长。
   void _forgetPairState(DownloadTask task) {

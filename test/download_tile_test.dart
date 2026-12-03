@@ -81,7 +81,7 @@ void main() {
     expect(items, isNot(contains('取消')));
   });
 
-  testWidgets('HLS 任务显示分片进度', (WidgetTester tester) async {
+  testWidgets('HLS 任务不再显示分片进度，进度条仍按分片推进', (WidgetTester tester) async {
     final DownloadTask task = DownloadTask(
       id: 'h1',
       mediaId: 'm-h1',
@@ -103,12 +103,16 @@ void main() {
     // 未完成任务的进度条是不确定动画，不能 pumpAndSettle。
     await tester.pump();
 
-    // 徽章角标显示状态，meta 行显示分片进度（无字节统计时不显示大小）。
+    // 分片不再写进 meta 行，交给进度条表达；没有字节统计时不占行。
     expect(find.text('下载中'), findsOneWidget);
-    expect(find.text('206/430 分片'), findsOneWidget);
+    expect(find.textContaining('分片'), findsNothing);
+    final LinearProgressIndicator bar = tester.widget(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, closeTo(206 / 430, 1e-9));
   });
 
-  testWidgets('流媒体任务显示分片、已下载大小与估算总大小', (WidgetTester tester) async {
+  testWidgets('流媒体任务显示已下载大小与估算总大小', (WidgetTester tester) async {
     final DownloadTask task = DownloadTask(
       id: 'h2',
       mediaId: 'm-h2',
@@ -129,7 +133,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('5/10 分片 · 已下载 1.0 KB / 约 2.0 KB'), findsOneWidget);
+    expect(find.text('已下载 1.0 KB / 约 2.0 KB'), findsOneWidget);
   });
 
   testWidgets('等待网络显示按秒倒计时，进度条停在断点处', (WidgetTester tester) async {
