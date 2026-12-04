@@ -107,7 +107,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
-                icon: const _RI(_IconVariant.purple, 'rule'),
+                icon: const _RI(_IconVariant.purple, 'settings/rule'),
                 title: '站点规则',
                 help:
                     '只有自动请求头搞不定的站点才需要在这里加规则，'
@@ -120,7 +120,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
               _SettingRow(
-                icon: const _RI(_IconVariant.blue, 'key'),
+                icon: const _RI(_IconVariant.blue, 'settings/key'),
                 title: '登录态管理',
                 help:
                     '登录后下载就不用重复填头的那套，'
@@ -139,7 +139,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
-                icon: const _RI(_IconVariant.violet, 'layers'),
+                icon: const _RI(_IconVariant.violet, 'media/layers'),
                 title: '分片并发',
                 help:
                     '频繁出现「第 N 个分片失败」通常是被 CDN 限流，'
@@ -156,7 +156,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ),
               ),
               _SettingRow(
-                icon: const _RI(_IconVariant.purple, 'download'),
+                icon: const _RI(_IconVariant.purple, 'media/download'),
                 title: '下载完成后',
                 desc: settings.afterDownload.label,
                 onTap: () => _pickAfterDownload(settings),
@@ -196,7 +196,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
-                icon: const _RI(_IconVariant.green, 'hard-drive'),
+                icon: const _RI(_IconVariant.green, 'media/hard-drive'),
                 title: '存储管理',
                 desc: '查看下载 / 转换 / 临时文件占用并清理',
                 onTap: () => Navigator.of(context).push(
@@ -212,7 +212,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           GroupCard(
             rows: <_SettingRow>[
               _SettingRow(
-                icon: const _RI(_IconVariant.orange, 'log'),
+                icon: const _RI(_IconVariant.orange, 'settings/log'),
                 title: '运行日志',
                 desc: '出错时看现场，可导出为 txt',
                 onTap: () => Navigator.of(context).push(
@@ -629,7 +629,7 @@ class _Stepper extends StatelessWidget {
       spacing: 10,
       children: <Widget>[
         _StepButton(
-          iconName: 'minus',
+          iconName: 'common/minus',
           accent: accent,
           enabled: value > min,
           onTap: () => onChanged(value - 1),
@@ -647,7 +647,7 @@ class _Stepper extends StatelessWidget {
           ),
         ),
         _StepButton(
-          iconName: 'plus',
+          iconName: 'common/plus',
           accent: accent,
           enabled: value < max,
           onTap: () => onChanged(value + 1),

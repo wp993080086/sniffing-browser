@@ -440,7 +440,7 @@ class _OutlinePillState extends State<_OutlinePill> {
           mainAxisSize: MainAxisSize.min,
           spacing: 7,
           children: <Widget>[
-            DesignIcon('trash', size: 18, color: content),
+            DesignIcon('settings/trash', size: 18, color: content),
             Text(
               widget.label,
               style: TextStyle(

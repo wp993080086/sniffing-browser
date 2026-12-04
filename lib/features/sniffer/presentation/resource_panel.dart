@@ -82,7 +82,7 @@ class _ResourcePanelState extends ConsumerState<ResourcePanel> {
         Expanded(
           child: visible.isEmpty
               ? const EmptyState(
-                  icon: 'radar',
+                  icon: 'browser/radar',
                   title: '还没有捕获到资源',
                   desc: '打开一个含图片、音频或视频的页面，\n播放一下视频再回到这里看看。',
                 )
@@ -270,7 +270,7 @@ class _DrawerChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               if (selected) ...<Widget>[
-                DesignIcon('check', size: 14, color: Colors.white),
+                DesignIcon('common/check', size: 14, color: Colors.white),
                 const SizedBox(width: 5),
               ],
               Text(

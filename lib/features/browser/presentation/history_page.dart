@@ -42,7 +42,7 @@ class HistoryPage extends ConsumerWidget {
       ),
       body: entries.isEmpty
           ? const EmptyHint(
-              iconName: 'history',
+              iconName: 'browser/history',
               title: '还没有浏览记录',
               hint: '打开过的网页会出现在这里',
             )

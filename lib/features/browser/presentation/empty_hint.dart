@@ -14,7 +14,7 @@ class EmptyHint extends StatelessWidget {
     required this.hint,
   });
 
-  /// `assets/icons/` 下的文件名，不带扩展名。
+  /// 相对 `assets/icons/` 的路径，不带扩展名。
   final String iconName;
   final String title;
   final String hint;

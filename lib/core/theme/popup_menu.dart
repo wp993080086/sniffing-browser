@@ -87,7 +87,7 @@ PopupMenuEntry<T> appMenuItem<T>(T value, String label, {bool? selected}) {
                   ),
                 ),
               ),
-              if (isSelected) DesignIcon('check', size: 15, color: brand),
+              if (isSelected) DesignIcon('common/check', size: 15, color: brand),
             ],
           ),
         );

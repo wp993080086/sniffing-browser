@@ -73,7 +73,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: _MenuIconButton<_LevelFilter>(
-              iconName: 'filter',
+              iconName: 'common/filter',
               tooltip: '按级别过滤',
               entries: <(_LevelFilter, String, bool)>[
                 for (final _LevelFilter value in _LevelFilter.values)
@@ -117,7 +117,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
           Padding(
             padding: const EdgeInsets.only(left: 2, right: 12),
             child: _MenuIconButton<String>(
-              iconName: 'more',
+              iconName: 'common/more',
               tooltip: '更多',
               entries: const <(String, String, bool)>[
                 ('copy', '复制当前日志', false),
@@ -400,7 +400,7 @@ class _SearchFieldState extends State<_SearchField> {
         child: Row(
           spacing: 8,
           children: <Widget>[
-            DesignIcon('search', size: 18, color: iconColor),
+            DesignIcon('common/search', size: 18, color: iconColor),
             Expanded(
               child: TextField(
                 controller: widget.controller,
@@ -432,7 +432,7 @@ class _SearchFieldState extends State<_SearchField> {
                 child: const SizedBox(
                   width: 24,
                   height: 24,
-                  child: Center(child: DesignIcon('close', size: 14)),
+                  child: Center(child: DesignIcon('common/close', size: 14)),
                 ),
               ),
           ],
@@ -525,7 +525,7 @@ class _ChannelCardState extends State<_ChannelCard> {
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 150),
-                    child: DesignIcon('chev-down', size: 15, color: accent),
+                    child: DesignIcon('common/chev-down', size: 15, color: accent),
                   ),
                 ],
               ),

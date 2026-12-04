@@ -149,7 +149,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
           GroupCard(
             rows: <_CleanRow>[
               _CleanRow(
-                icon: const _RI(_IconVariant.purple, 'broom'),
+                icon: const _RI(_IconVariant.purple, 'settings/broom'),
                 title: '清理可安全清理的临时分片',
                 desc: usage == null
                     ? '统计中…'
@@ -160,7 +160,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                 onTap: () => unawaited(_clean(temp: true)),
               ),
               _CleanRow(
-                icon: const _RI(_IconVariant.red, 'trash'),
+                icon: const _RI(_IconVariant.red, 'settings/trash'),
                 title: '清理无主文件',
                 desc: usage == null
                     ? '统计中…'
@@ -470,7 +470,7 @@ class _CleanRow extends StatelessWidget {
               ],
             ),
           ),
-          DesignIcon('chevron-right', size: 16, color: descColor),
+          DesignIcon('common/chevron-right', size: 16, color: descColor),
         ],
       ),
     );

@@ -100,7 +100,7 @@ class _AppBackButton extends StatelessWidget {
         width: 38,
         height: 38,
         child: Center(
-          child: DesignIcon('chevron-left', size: 20, color: color),
+          child: DesignIcon('common/chevron-left', size: 20, color: color),
         ),
       ),
     );

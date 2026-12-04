@@ -91,7 +91,7 @@ class _TabSwitcherSheet extends ConsumerWidget {
                     child: Row(
                       spacing: 5,
                       children: <Widget>[
-                        DesignIcon('plus', size: 16, color: brand),
+                        DesignIcon('common/plus', size: 16, color: brand),
                         Text(
                           '新建',
                           style: TextStyle(
@@ -211,7 +211,7 @@ class _TabCard extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       spacing: 8,
                       children: <Widget>[
-                        DesignIcon('home', size: 26, color: brand),
+                        DesignIcon('common/home', size: 26, color: brand),
                         Text(
                           '主页',
                           style: TextStyle(

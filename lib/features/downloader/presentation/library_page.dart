@@ -510,7 +510,7 @@ class _SearchField extends StatelessWidget {
             ),
             child: Row(
               children: <Widget>[
-                DesignIcon('search', size: 18, color: hint),
+                DesignIcon('common/search', size: 18, color: hint),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(

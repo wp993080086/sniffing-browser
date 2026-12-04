@@ -60,19 +60,19 @@ class HomePage extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   _QuickAction(
-                    icon: 'history',
+                    icon: 'browser/history',
                     label: '历史记录',
                     onTap: () => openPage(const HistoryPage()),
                   ),
                   const SizedBox(width: 26),
                   _QuickAction(
-                    icon: 'star',
+                    icon: 'common/star',
                     label: '收藏夹',
                     onTap: () => openPage(const BookmarkPage()),
                   ),
                   const SizedBox(width: 26),
                   _QuickAction(
-                    icon: 'film',
+                    icon: 'media/film',
                     label: '视频解析',
                     onTap: () => openPage(const VideoResolverPage()),
                   ),
@@ -154,7 +154,7 @@ class _StartSearchState extends State<_StartSearch> {
       child: Row(
         children: <Widget>[
           // 对应稿子 --text-3（text-1 的 40% 不透明度）
-          DesignIcon('search', size: 20, color: hint),
+          DesignIcon('common/search', size: 20, color: hint),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -186,7 +186,7 @@ class _QuickAction extends StatelessWidget {
     required this.onTap,
   });
 
-  /// `assets/icons/` 下的文件名，不带扩展名（DesignIcon 自己拼路径）。
+  /// 相对 `assets/icons/` 的路径，不带扩展名（DesignIcon 自己拼路径）。
   final String icon;
   final String label;
   final VoidCallback onTap;

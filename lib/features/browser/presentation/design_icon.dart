@@ -12,6 +12,7 @@ Color resolveDesignIconColor(BuildContext context, Color? explicit) {
 }
 
 /// 设计稿图标统一入口：渲染 `assets/icons/` 下的 SVG。
+/// 名字带子目录，如 `common/back`。
 ///
 /// 走 `SvgTheme.currentColor` 着色，等效稿子的 `currentColor`：
 /// 单色图标整体换色；shield-fill 这类多色图标只换主体、白色细节保留
@@ -19,7 +20,7 @@ Color resolveDesignIconColor(BuildContext context, Color? explicit) {
 class DesignIcon extends StatelessWidget {
   const DesignIcon(this.name, {super.key, this.size = 20, this.color});
 
-  /// `assets/icons/` 下的文件名，不带扩展名。
+  /// 相对 `assets/icons/` 的路径，不带扩展名，如 `common/back`。
   final String name;
   final double size;
 

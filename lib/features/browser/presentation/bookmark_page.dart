@@ -44,7 +44,7 @@ class BookmarkPage extends ConsumerWidget {
       ),
       body: entries.isEmpty
           ? const EmptyHint(
-              iconName: 'star',
+              iconName: 'common/star',
               title: '还没有收藏',
               hint: '点地址栏右侧的星标收藏当前页',
             )

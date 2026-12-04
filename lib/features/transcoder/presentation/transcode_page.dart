@@ -57,7 +57,7 @@ class _TranscodePageState extends ConsumerState<TranscodePage> {
       ),
       body: jobs.isEmpty
           ? const EmptyState(
-              icon: 'swap',
+              icon: 'settings/swap',
               title: '还没有转换任务',
               desc: '在下载列表里点某条记录的 ⋮\n选择「转为 MP3 / 转为 MP4」',
             )
@@ -136,9 +136,9 @@ class _JobList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (jobs.isEmpty) {
       return switch (filter) {
-        _Filter.running => const EmptyState(icon: 'swap', title: '没有进行中的任务'),
-        _Filter.pending => const EmptyState(icon: 'swap', title: '没有排队的任务'),
-        _Filter.done => const EmptyState(icon: 'swap', title: '还没有完成的任务'),
+        _Filter.running => const EmptyState(icon: 'settings/swap', title: '没有进行中的任务'),
+        _Filter.pending => const EmptyState(icon: 'settings/swap', title: '没有排队的任务'),
+        _Filter.done => const EmptyState(icon: 'settings/swap', title: '还没有完成的任务'),
       };
     }
     return ListView.builder(

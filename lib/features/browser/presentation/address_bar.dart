@@ -82,13 +82,13 @@ class _AddressBarState extends ConsumerState<AddressBar> {
         spacing: 4,
         children: <Widget>[
           _NavButton(
-            icon: 'chevron-left',
+            icon: 'common/chevron-left',
             tooltip: '后退',
             color: idle,
             onPressed: browser.canGoBack ? () => browser.goBack() : null,
           ),
           _NavButton(
-            icon: 'chevron-right',
+            icon: 'common/chevron-right',
             tooltip: '前进',
             color: idle,
             onPressed: browser.canGoForward ? () => browser.goForward() : null,
@@ -104,13 +104,13 @@ class _AddressBarState extends ConsumerState<AddressBar> {
             ),
           ),
           _NavButton(
-            icon: bookmarked ? 'star-fill' : 'star',
+            icon: bookmarked ? 'common/star-fill' : 'common/star',
             tooltip: bookmarked ? '取消收藏' : '收藏当前页',
             color: bookmarked ? brand : idle,
             onPressed: browser.currentUrl.isEmpty ? null : () => _toggleStar(),
           ),
           _NavButton(
-            icon: browser.isLoading ? 'close' : 'refresh',
+            icon: browser.isLoading ? 'common/close' : 'common/refresh',
             tooltip: browser.isLoading ? '停止' : '刷新',
             color: idle,
             onPressed: browser.isLoading
@@ -182,7 +182,7 @@ class _UrlPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: <Widget>[
-          DesignIcon(secure ? 'lock' : 'globe', size: 16, color: hint),
+          DesignIcon(secure ? 'common/lock' : 'common/globe', size: 16, color: hint),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(

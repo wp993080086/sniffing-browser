@@ -180,7 +180,7 @@ class _DownloadButton extends ConsumerWidget {
         child: SizedBox(
           width: 36,
           height: 36,
-          child: Center(child: DesignIcon('download', size: 20, color: brand)),
+          child: Center(child: DesignIcon('media/download', size: 20, color: brand)),
         ),
       ),
     );

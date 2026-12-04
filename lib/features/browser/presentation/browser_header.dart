@@ -140,7 +140,7 @@ class _EngineButton extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              DesignIcon('search', size: 14, color: brand),
+              DesignIcon('common/search', size: 14, color: brand),
               const SizedBox(width: 6),
               Text(
                 engine.label,
@@ -151,7 +151,7 @@ class _EngineButton extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              DesignIcon('chev-down', size: 14, color: brand),
+              DesignIcon('common/chev-down', size: 14, color: brand),
             ],
           ),
         ),
@@ -177,7 +177,7 @@ class _RedirectGuardButton extends ConsumerWidget {
     final bool on = tabs.blockAutoRedirect;
     return _BarButton(
       // 稿子激活态用实心盾（shield-fill）
-      icon: on ? 'shield-fill' : 'shield',
+      icon: on ? 'browser/shield-fill' : 'browser/shield',
       tooltip: on ? '脚本跳转在后台页签打开（点击关闭）' : '脚本跳转在当前页打开（点击开启）',
       highlighted: on,
       onTap: () {
@@ -200,7 +200,7 @@ class _TabsButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final int count = ref.watch(tabManagerProvider).tabCount;
     return _BarButton(
-      icon: 'tabs',
+      icon: 'common/tabs',
       tooltip: '页签（$count 个）',
       onTap: () => showTabSwitcher(context),
     );
@@ -214,7 +214,7 @@ class _DownloadButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final int active = ref.watch(downloadQueueProvider).activeCount;
     return _BarButton(
-      icon: 'download',
+      icon: 'media/download',
       count: active,
       highlighted: active > 0,
       tooltip: active > 0 ? '下载队列（$active 个进行中）' : '下载队列',
@@ -241,7 +241,7 @@ class _SettingsButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return _BarButton(
-      icon: 'settings',
+      icon: 'common/settings',
       tooltip: '设置',
       onTap: () => openCoveringPage(context, ref, const SettingsPage()),
     );

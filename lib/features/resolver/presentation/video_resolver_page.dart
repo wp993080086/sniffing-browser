@@ -483,7 +483,7 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            DesignIcon('alert', size: 34, color: scheme.error),
+            DesignIcon('common/alert', size: 34, color: scheme.error),
             const SizedBox(height: 12),
             Text(
               _error,
@@ -575,7 +575,7 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
           child: Column(
             children: <Widget>[
               _DesignButton.primary(
-                icon: 'download',
+                icon: 'media/download',
                 selected > 0 ? '下载选中的 $selected 个' : '请先选择视频',
                 onPressed: selected > 0 ? _download : null,
               ),
@@ -677,7 +677,7 @@ class _ParsingIndicatorState extends State<_ParsingIndicator>
                           backgroundColor: brand.withValues(alpha: 0.12),
                         ),
                       ),
-                      DesignIcon('link', size: 24, color: brand),
+                      DesignIcon('common/link', size: 24, color: brand),
                     ],
                   );
                 },
@@ -1093,7 +1093,7 @@ class _Thumb extends StatelessWidget {
               ),
         color: isDark ? scheme.primary : null,
       ),
-      child: Center(child: DesignIcon('film', size: 26, color: Colors.white)),
+      child: Center(child: DesignIcon('media/film', size: 26, color: Colors.white)),
     );
 
     return ClipRRect(
