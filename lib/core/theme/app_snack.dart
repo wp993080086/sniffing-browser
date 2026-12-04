@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+/// 全局 SnackBar key。挂在 MaterialApp 上，退出确认这类系统级提示不用
+/// 依赖当前 BuildContext 去猜 ScaffoldMessenger。
+final GlobalKey<ScaffoldMessengerState> appScaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
 /// 统一的页面级提示：先 hideCurrentSnackBar 再 show，避免连续提示排队。
 ///
 /// [duration] 默认 2 秒；带 [action]（按钮）的提示传 4 秒等。
