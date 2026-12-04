@@ -50,7 +50,13 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
       _lastHomeBack = now;
       logInfo('Back', '首页首次返回，提示再按一次退出');
       if (!mounted) return;
-      showAppSnackBar(ScaffoldMessenger.of(context), '再按一次退出应用');
+      final ScaffoldMessengerState? messenger =
+          appScaffoldMessengerKey.currentState;
+      if (messenger == null) {
+        logWarn('Back', 'ScaffoldMessenger 未就绪，退出确认提示未显示');
+        return;
+      }
+      showAppSnackBar(messenger, '再按一次退出应用');
       return;
     }
 
@@ -81,6 +87,10 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
+        logInfo(
+          'Back',
+          '系统返回回调 didPop=$didPop home=${ref.read(tabManagerProvider).isHomeActive}',
+        );
         if (didPop) return;
         await _handleSystemBack();
       },

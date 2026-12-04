@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_snack.dart';
 import '../core/theme/app_theme.dart';
 import '../features/browser/presentation/browser_page.dart';
 
@@ -37,6 +38,7 @@ class _SniffingBrowserAppState extends ConsumerState<SniffingBrowserApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppConstants.appName,
+      scaffoldMessengerKey: appScaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       // 中文优先：engine 会把解析结果同步给 Android 的资源配置，WebView
       // 里的文字选择菜单（复制/全选）语言由它决定，缺省 en_US 会是英文。
