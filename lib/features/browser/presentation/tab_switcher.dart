@@ -179,7 +179,9 @@ class _TabCard extends ConsumerWidget {
       child: Container(
         decoration: BoxDecoration(
           color: active
-              ? (isDark ? scheme.primaryContainer : AppColors.brand1)
+              // 深色下 primaryContainer 与未选中卡片的 surfaceContainerHighest
+              // 明度接近，选中态认不出来；压到 surface 靠亮紫描边和光环区分。
+              ? (isDark ? scheme.surface : AppColors.brand1)
               : (isDark ? scheme.surfaceContainerHighest : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(

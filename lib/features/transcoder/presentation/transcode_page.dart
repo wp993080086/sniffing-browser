@@ -461,7 +461,10 @@ class _ProgressRing extends StatelessWidget {
             size: const Size(52, 52),
             painter: _RingPainter(
               progress: progress,
-              track: isDark ? scheme.surfaceContainerHighest : AppColors.fill2,
+              // 深色卡片底与 surfaceContainerHighest 同色，轨道用半透明前景拉开。
+              track: isDark
+                  ? scheme.onSurface.withValues(alpha: 0.12)
+                  : AppColors.fill2,
             ),
           ),
           Center(

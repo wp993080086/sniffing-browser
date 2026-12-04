@@ -88,7 +88,11 @@ class DownloadTile extends ConsumerWidget {
                           child: LinearProgressIndicator(
                             value: task.progress.value,
                             minHeight: 6,
-                            backgroundColor: scheme.surfaceContainerHighest,
+                            // 深色卡片底就是 surfaceContainerHighest，轨道同色会看不见；
+                            // 改成叠在卡片上的半透明前景，浅色沿用稿子 fill-2。
+                            backgroundColor: isDark
+                                ? scheme.onSurface.withValues(alpha: 0.12)
+                                : scheme.surfaceContainerHighest,
                           ),
                         ),
                       ...?_metaRow(context, status),

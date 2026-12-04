@@ -14,6 +14,8 @@
         <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_surface_dark</item>
         <item name="android:statusBarColor">@color/launch_surface_dark</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- 深色导航栏显式染色，避免部分 ROM 的白色底条。 -->
+        <item name="android:navigationBarColor">@color/launch_surface_dark</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your
@@ -27,5 +29,7 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:statusBarColor">@color/launch_surface_dark</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- 深色导航栏显式染色，避免部分 ROM 的白色底条。 -->
+        <item name="android:navigationBarColor">@color/launch_surface_dark</item>
     </style>
 </resources>

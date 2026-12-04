@@ -38,7 +38,12 @@ class BrowserHeader extends ConsumerWidget {
     // 顶栏不再是 AppBar，状态栏图标的明暗要自己声明，否则深色主题下看不见。
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(statusBarColor: Colors.transparent),
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            // 系统导航栏默认按主题走，深色下部分 ROM 是白底；显式跟随页面底色，
+            // 与原生 theme 的 navigationBarColor 保持一致。
+            systemNavigationBarColor: scheme.surface,
+          ),
       child: Material(
         color: scheme.surface,
         child: SafeArea(
