@@ -11,13 +11,16 @@ import 'app_theme.dart';
 /// 加载 asset）：开屏首帧必须立刻画得出来——SVG 从磁盘加载解析的那一帧
 /// logo 是空的，用户看到的就是白屏。自绘矢量在第一帧就完整。
 class BrandLogo extends StatelessWidget {
-  const BrandLogo({super.key});
+  const BrandLogo({super.key, this.size = 72});
+
+  /// 默认 72 用于首页；开屏可传更小的尺寸，避免启动页 logo 过大。
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 72,
-      height: 72,
+      width: size,
+      height: size,
       decoration: const BoxDecoration(
         // 稿子的品牌渐变：自下而上 accent → brand
         gradient: LinearGradient(
@@ -37,7 +40,7 @@ class BrandLogo extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: CustomPaint(
-        size: const Size(36, 36),
+        size: Size(size / 2, size / 2),
         painter: const _RadarPainter(),
       ),
     );

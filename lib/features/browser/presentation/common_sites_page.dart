@@ -227,6 +227,7 @@ class _CommonSitesPageState extends ConsumerState<CommonSitesPage> {
             child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 6,
                 children: <Widget>[
                   for (int i = 0; i < _groups.length; i++)
                     _GroupAnchor(
@@ -280,7 +281,7 @@ class _GroupHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
       child: Row(
         spacing: 6,
         children: <Widget>[

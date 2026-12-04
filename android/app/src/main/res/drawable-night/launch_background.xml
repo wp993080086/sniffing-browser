@@ -3,7 +3,7 @@
      色值 = Flutter 深色主题的 surface（见 values/colors.xml 的注释）。 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_surface_dark" />
-    <!-- 72dp logo：垂直位置对齐首页 logo（推导见 drawable-v21 同名文件） -->
+    <!-- 72dp 位图（可见 logo 约 55dp），对齐 Flutter 开屏的 56dp logo（推导见 drawable-v21） -->
     <item
         android:width="72dp"
         android:height="72dp"

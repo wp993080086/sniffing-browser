@@ -53,9 +53,9 @@ Future<void> main() async {
 }
 
 /// 开屏页。直接渲染首页的真实结构（顶栏 + 起始页 + 嗅探 FAB），只禁掉交互：
-/// logo 与首页用的是同一份布局代码，位置像素级一致——初始化完成换回主界面
-/// 时整棵树只是多了 WebView 和真实数据，观感上完全无感。相比自绘 logo 再
-/// 手算几何去凑位置（文字行高等取值永远有误差），这样首页以后怎么改都自动跟随。
+/// logo 与首页用的是同一份布局代码，位置一致——初始化完成换回主界面时
+/// 整棵树只是多了 WebView 和真实数据。开屏 logo 单独缩小到 56（首页仍 72），
+/// 避免启动页视觉过重；系统 splash 图标同理用带留白的缩小版。
 class _SplashApp extends StatelessWidget {
   const _SplashApp();
 
@@ -75,7 +75,7 @@ class _SplashApp extends StatelessWidget {
               Expanded(
                 child: Stack(
                   children: const <Widget>[
-                    Positioned.fill(child: HomePage()),
+                    Positioned.fill(child: HomePage(logoSize: 56)),
                     SniffFab(),
                   ],
                 ),

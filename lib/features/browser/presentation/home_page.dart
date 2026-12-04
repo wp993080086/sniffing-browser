@@ -17,7 +17,10 @@ import 'history_page.dart';
 /// 视觉对照 design/mobile/browser.html 的 `.start` 区块：渐变 Logo +
 /// 胶囊搜索框 + 三个快捷入口 + 引擎提示。顶栏在 browser_header.dart。
 class HomePage extends ConsumerWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, this.logoSize = 72});
+
+  /// 首页保持 72；开屏传更小值，避免启动页 logo 过大。
+  final double logoSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,7 +49,7 @@ class HomePage extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               // 稿子 .start：logo 下直接接搜索框（应用名已从稿子移除）
-              const BrandLogo(),
+              BrandLogo(size: logoSize),
               const SizedBox(height: 24),
               _StartSearch(
                 onSubmit: (String value) =>
