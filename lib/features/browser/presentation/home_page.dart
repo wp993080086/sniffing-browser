@@ -8,6 +8,7 @@ import '../../../core/theme/pressable.dart';
 import '../../resolver/presentation/video_resolver_page.dart';
 import '../providers/tab_manager.dart';
 import 'bookmark_page.dart';
+import 'common_sites_page.dart';
 import 'design_icon.dart';
 import 'history_page.dart';
 
@@ -40,7 +41,7 @@ class HomePage extends ConsumerWidget {
         child: SingleChildScrollView(
           // 视觉重心校正：纯几何居中会被顶栏压得偏下，底部多留 40px
           // 让主体上移一点（与设计稿 browser.html 的 .start 同步调整）。
-          padding: const EdgeInsets.fromLTRB(36, 0, 36, 40),
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
@@ -52,10 +53,10 @@ class HomePage extends ConsumerWidget {
                     ref.read(tabManagerProvider).navigate(value),
               ),
               const SizedBox(height: 24),
-              // 三个快捷入口贴着搜索框：输入框是这一屏的主操作，
-              // 历史 / 收藏 / 解析是它的三个补充动作。
+              // 四个快捷入口贴着搜索框：输入框是这一屏的主操作，
+              // 历史 / 收藏 / 常用网址 / 解析是它的四个补充动作。
               //
-              // 三个小按钮在 320dp 宽的机器上也放得下（每个约 60px），不用 Wrap。
+              // 四个小按钮靠收紧间距在 320dp 宽的机器上也放得下，不用 Wrap。
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
@@ -64,13 +65,19 @@ class HomePage extends ConsumerWidget {
                     label: '历史记录',
                     onTap: () => openPage(const HistoryPage()),
                   ),
-                  const SizedBox(width: 26),
+                  const SizedBox(width: 10),
                   _QuickAction(
                     icon: 'common/star',
                     label: '收藏夹',
                     onTap: () => openPage(const BookmarkPage()),
                   ),
-                  const SizedBox(width: 26),
+                  const SizedBox(width: 10),
+                  _QuickAction(
+                    icon: 'browser/quick-links',
+                    label: '常用网址',
+                    onTap: () => openPage(const CommonSitesPage()),
+                  ),
+                  const SizedBox(width: 10),
                   _QuickAction(
                     icon: 'media/film',
                     label: '视频解析',
