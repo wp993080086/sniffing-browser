@@ -292,7 +292,7 @@ class _AboutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GroupCard(
       rows: <Widget>[
-        const _AboutRow(label: '仓库地址', value: AppConstants.repoUrl),
+        const _AboutRow(label: '仓库', value: AppConstants.repoUrl),
         _AboutRow(label: '版本号', value: AppConstants.displayVersion),
         const _AboutRow(label: '作者', value: AppConstants.author),
       ],
@@ -1104,13 +1104,16 @@ class _DialogItem extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 14,
-                  color: isDark ? scheme.onSurface : AppColors.text1,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+                  color: selected
+                      ? (isDark ? scheme.primary : AppColors.brand6)
+                      : (isDark ? scheme.onSurface : AppColors.text1),
                 ),
               ),
             ),
             if (selected)
               DesignIcon(
-                'check',
+                'common/check',
                 size: 18,
                 color: isDark ? scheme.primary : AppColors.brand6,
               ),
