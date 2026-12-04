@@ -13,6 +13,7 @@ import '../../../core/theme/group_card.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/theme/section_label.dart';
 import '../../browser/presentation/design_icon.dart';
+import '../../browser/providers/tab_manager.dart';
 import '../../diagnostics/presentation/diagnostics_page.dart';
 import '../data/app_settings.dart';
 import 'login_state_page.dart';
@@ -91,6 +92,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final AppSettings settings = ref.watch(appSettingsProvider);
+    final SearchEngine searchEngine = ref
+        .watch(tabManagerProvider)
+        .searchEngine;
     final String envProxy = settings.envProxyRule.proxy;
 
     return Scaffold(
@@ -103,6 +107,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         children: <Widget>[
+          const SectionLabel('浏览器'),
+          GroupCard(
+            rows: <_SettingRow>[
+              _SettingRow(
+                icon: const _RI(_IconVariant.blue, 'common/search'),
+                title: '搜索引擎',
+                help: '首页输入框里的关键词用哪个引擎搜索。',
+                desc: searchEngine.label,
+                onTap: () => _pickSearchEngine(searchEngine),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
           const SectionLabel('网络'),
           GroupCard(
             rows: <_SettingRow>[
@@ -249,6 +266,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       ),
     );
     if (picked != null) await settings.setAfterDownload(picked);
+  }
+
+  /// 选首页输入框用的搜索引擎。
+  Future<void> _pickSearchEngine(SearchEngine current) async {
+    final SearchEngine? picked = await showDialog<SearchEngine>(
+      context: context,
+      barrierColor: dlgMaskColor,
+      builder: (BuildContext context) => _SearchEngineDialog(current: current),
+    );
+    if (picked != null) ref.read(tabManagerProvider).setSearchEngine(picked);
   }
 }
 
@@ -921,7 +948,61 @@ class _AfterDownloadDialog extends StatelessWidget {
             for (final (int i, AfterDownload value)
                 in options.indexed) ...<Widget>[
               if (i > 0) const Divider(height: 1, indent: 6, endIndent: 6),
-              _DialogItem(value: value, selected: value == current),
+              _DialogItem(
+                label: value.label,
+                selected: value == current,
+                onTap: () => Navigator.of(context).pop(value),
+              ),
+            ],
+            const SizedBox(height: 8),
+            _DialogCancelButton(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 搜索引擎选择弹窗。选项与设置页其它单选弹窗保持同一套样式。
+class _SearchEngineDialog extends StatelessWidget {
+  const _SearchEngineDialog({required this.current});
+
+  final SearchEngine current;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Dialog(
+      backgroundColor: isDark
+          ? scheme.surfaceContainerHighest
+          : AppColors.fill1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              '搜索引擎',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? scheme.onSurface : AppColors.text1,
+              ),
+            ),
+            const SizedBox(height: 8),
+            for (final (int i, SearchEngine value)
+                in SearchEngine.values.indexed) ...<Widget>[
+              if (i > 0) const Divider(height: 1, indent: 6, endIndent: 6),
+              _DialogItem(
+                label: value.label,
+                selected: value == current,
+                onTap: () => Navigator.of(context).pop(value),
+              ),
             ],
             const SizedBox(height: 8),
             _DialogCancelButton(),
@@ -934,10 +1015,15 @@ class _AfterDownloadDialog extends StatelessWidget {
 
 /// 稿子 `.dlg-item`：14px 选项行，选中项行尾品牌色 check；`:active` 垫 fill-2。
 class _DialogItem extends StatelessWidget {
-  const _DialogItem({required this.value, required this.selected});
+  const _DialogItem({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
-  final AfterDownload value;
+  final String label;
   final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -946,7 +1032,7 @@ class _DialogItem extends StatelessWidget {
 
     return PressableScale(
       scale: 1.0,
-      onTap: () => Navigator.of(context).pop(value),
+      onTap: onTap,
       pressedColor: isDark ? scheme.surfaceContainerHighest : AppColors.fill2,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
@@ -955,7 +1041,7 @@ class _DialogItem extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Text(
-                value.label,
+                label,
                 style: TextStyle(
                   fontSize: 14,
                   color: isDark ? scheme.onSurface : AppColors.text1,

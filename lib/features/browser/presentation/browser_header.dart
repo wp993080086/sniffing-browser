@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/app_snack.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
 import '../../downloader/presentation/download_page.dart';
 import '../../settings/presentation/settings_page.dart';
@@ -17,7 +16,7 @@ import 'tab_switcher.dart';
 /// 顶栏，两层。
 ///
 /// 第一层是导航与输入（后退 / 前进 / 地址栏 / 刷新），第二层是「能干什么」
-/// （搜索引擎、下载、设置）。分开的理由很实际：以前全塞在 52px 的
+/// （盾牌、页签、下载、设置）。分开的理由很实际：以前全塞在 52px 的
 /// AppBar 里，地址栏只剩一半宽度，功能按钮还得跟标题抢位置。
 ///
 /// 视觉 1:1 对照 design/mobile/browser.html 的 `.toolbar`。
@@ -47,7 +46,7 @@ class BrowserHeader extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               AddressBar(onSubmit: onNavigate),
-              _ToolbarRow(showEngine: browser.isHomeActive),
+              const _ToolbarRow(),
               ValueListenableBuilder<double>(
                 valueListenable: browser.progress,
                 builder: (BuildContext context, double value, Widget? child) {
@@ -70,13 +69,10 @@ class BrowserHeader extends ConsumerWidget {
   }
 }
 
-/// 第二行：引擎切换 + 盾牌 / 页签 / 下载 / 设置。
+/// 第二行：盾牌 / 页签 / 下载 / 设置。
 /// 稿子 `.tb-row`：上边距 4px，左右 16，底部 8，按钮间距 4px。
 class _ToolbarRow extends StatelessWidget {
-  const _ToolbarRow({required this.showEngine});
-
-  /// 搜索引擎只服务于起始页的输入框，网页页签里没有意义。
-  final bool showEngine;
+  const _ToolbarRow();
 
   @override
   Widget build(BuildContext context) {
@@ -85,76 +81,12 @@ class _ToolbarRow extends StatelessWidget {
       child: Row(
         spacing: 4,
         children: <Widget>[
-          if (showEngine) const _EngineButton(),
           const Spacer(),
           const _RedirectGuardButton(),
           const _TabsButton(),
           const _DownloadButton(),
           const _SettingsButton(),
         ],
-      ),
-    );
-  }
-}
-
-/// 搜索引擎切换。放在第二层最左：它影响的是「输入会被当成什么」，属于功能而非导航。
-///
-/// 对应稿子 `.engine-chip`（描边胶囊）+ `.engine-menu`（150px 下拉，
-/// 选中项 brand-1 底 + 右侧勾）。
-class _EngineButton extends ConsumerWidget {
-  const _EngineButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final SearchEngine engine = ref.watch(tabManagerProvider).searchEngine;
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color brand = isDark ? scheme.primary : AppColors.brand6;
-
-    // 稿子 .engine-chip（描边胶囊）+ .engine-menu（150px 下拉）。
-    return AppMenuButton<SearchEngine>(
-      tooltip: '切换搜索引擎',
-      // 稿子 .engine-menu 宽 150px
-      constraints: const BoxConstraints(minWidth: 150),
-      onSelected: (SearchEngine value) =>
-          ref.read(tabManagerProvider).setSearchEngine(value),
-      itemBuilder: (BuildContext context) => <PopupMenuEntry<SearchEngine>>[
-        for (final SearchEngine item in SearchEngine.values)
-          appMenuItem<SearchEngine>(item, item.label, selected: item == engine),
-      ],
-      // 稿子 .engine-chip:active { transform:scale(.95); background:var(--brand-1) }
-      child: PressableScale(
-        scale: 0.95,
-        pressedColor: isDark ? scheme.primaryContainer : AppColors.brand1,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            color: isDark ? scheme.surfaceContainerHighest : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: isDark ? scheme.outline : AppColors.borderStrong,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              DesignIcon('common/search', size: 14, color: brand),
-              const SizedBox(width: 6),
-              Text(
-                engine.label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                  color: isDark ? scheme.onSurface : AppColors.text1,
-                ),
-              ),
-              const SizedBox(width: 6),
-              DesignIcon('common/chev-down', size: 14, color: brand),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -6,7 +6,9 @@ import '../../../core/constants/app_constants.dart';
 /// 地址栏与自写首页共用的搜索引擎。
 enum SearchEngine {
   baidu('百度', 'https://www.baidu.com/s?wd='),
-  bing('Bing', 'https://www.bing.com/search?q=');
+  sogou('搜狗', 'https://www.sogou.com/web?query='),
+  so360('360', 'https://www.so.com/s?q='),
+  bing('必应', 'https://www.bing.com/search?q=');
 
   const SearchEngine(this.label, this.searchUrlPrefix);
 
