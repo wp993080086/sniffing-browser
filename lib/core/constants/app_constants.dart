@@ -7,11 +7,20 @@ class AppConstants {
   /// 应用展示名。当前只有中文，未做国际化。
   static const String appName = '嗅探浏览器';
 
-  /// 展示用版本号，导出日志时写在头部。
+  /// 作者与仓库地址。设置页「关于」卡片读取这里，不再散落文案。
+  static const String author = '鹏多多';
+  static const String repoUrl =
+      'https://github.com/wp993080086/sniffing-browser';
+
+  /// 版本号唯一来源：导出日志、启动日志、设置页「关于」都读这里。
   ///
   /// 必须和 `pubspec.yaml` 的 `version` 一致 —— 手动维护就一定会漂，
   /// 所以 `test/app_version_test.dart` 会去读 pubspec 对一遍，改漏了直接红。
-  static const String version = '0.1.0+1';
+  /// 以后升版本只改这里和 pubspec 两处。
+  static const String version = '1.1.0+1';
+
+  /// 对外展示用版本，如 `v1.1.0`（去掉 build number 并加前缀）。
+  static String get displayVersion => 'v${version.split('+').first}';
 
   /// 启动时直接加载的网址。未设置则显示自写首页。
   ///

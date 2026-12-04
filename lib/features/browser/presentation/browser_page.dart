@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/logging/app_log.dart';
+import '../../../core/theme/app_snack.dart';
 import '../../sniffer/presentation/sniff_fab.dart';
 import '../providers/browser_tab.dart';
 import '../providers/tab_manager.dart';
@@ -10,11 +12,54 @@ import 'browser_header.dart';
 import 'home_page.dart';
 import 'webview_host.dart';
 
-class BrowserPage extends ConsumerWidget {
+class BrowserPage extends ConsumerStatefulWidget {
   const BrowserPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BrowserPage> createState() => _BrowserPageState();
+}
+
+class _BrowserPageState extends ConsumerState<BrowserPage> {
+  /// 首页双击退出的窗口与计数。放在界面层：这里才有 SnackBar 和
+  /// SystemNavigator，状态层不需要知道「提示」这种 UI 行为。
+  static const Duration _exitConfirmWindow = Duration(seconds: 2);
+
+  /// 同一次系统返回手势可能连着来两次回调（预测式返回），这段时间内
+  /// 的重复回调不算第二次确认。
+  static const Duration _duplicateGuard = Duration(milliseconds: 350);
+  DateTime? _lastHomeBack;
+
+  Future<void> _handleSystemBack() async {
+    final FocusNode? focus = FocusManager.instance.primaryFocus;
+    if (focus?.hasFocus ?? false) {
+      focus!.unfocus();
+      return;
+    }
+
+    final TabManager tabs = ref.read(tabManagerProvider);
+    if (tabs.isHomeActive) {
+      final DateTime now = DateTime.now();
+      final DateTime? last = _lastHomeBack;
+      if (last != null && now.difference(last) < _duplicateGuard) return;
+      logInfo('Back', '首页系统返回回调');
+      if (last != null && now.difference(last) <= _exitConfirmWindow) {
+        logInfo('Back', '首页二次返回，退出应用');
+        await SystemNavigator.pop();
+        return;
+      }
+      _lastHomeBack = now;
+      logInfo('Back', '首页首次返回，提示再按一次退出');
+      if (!mounted) return;
+      showAppSnackBar(ScaffoldMessenger.of(context), '再按一次退出应用');
+      return;
+    }
+
+    _lastHomeBack = null;
+    await tabs.handleBack();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final TabManager tabs = ref.watch(tabManagerProvider);
     final List<BrowserTab> live = tabs.liveTabs;
     final int index = live.indexWhere(
@@ -31,15 +76,13 @@ class BrowserPage extends ConsumerWidget {
     final bool webviewHidden =
         !routeIsCurrent || tabs.routeOverlayPending;
 
-    // 系统返回手势原来直接退应用：WebView 明明还有历史，页面却被整个关掉。
-    // 这里先问网页能不能后退，退不动才把控制权交还系统。
+    // 系统返回：网页有历史就后退，退不动就关当前页签回前一个；
+    // 停在起始页时第一次提示、2 秒内第二次才退出应用。
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (bool didPop, Object? result) async {
         if (didPop) return;
-        final bool handled = await ref.read(tabManagerProvider).handleBack();
-        if (handled || !context.mounted) return;
-        await SystemNavigator.pop();
+        await _handleSystemBack();
       },
       child: Scaffold(
         // 顶栏自绘（两层），不用 AppBar：一层的 52px 放不下导航 + 输入 + 功能入口。

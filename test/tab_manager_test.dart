@@ -199,10 +199,42 @@ void main() {
   });
 
   group('返回手势', () {
-    test('没有 WebView 时退不动，交给系统处理', () async {
+    test('停在起始页时拦住，不退出应用', () async {
       final TabManager tabs = TabManager();
 
-      expect(await tabs.handleBack(), isFalse);
+      // 双击退出的计数与提示在界面层，状态层只负责拦住。
+      expect(await tabs.handleBack(), isTrue);
+      expect(await tabs.handleBack(), isTrue);
+      expect(tabs.isHomeActive, isTrue);
+
+      tabs.dispose();
+    });
+
+    test('网页退不动就关掉当前页签，回到前一个', () async {
+      final TabManager tabs = TabManager();
+      final BrowserTab first = tabs.createTab(url: 'https://a.example/')!;
+      final BrowserTab second = tabs.createTab(url: 'https://b.example/')!;
+      final BrowserTab third = tabs.createTab(url: 'https://c.example/')!;
+
+      // 测试环境没有 WebView，goBackIfPossible 必然 false。
+      expect(await tabs.handleBack(), isTrue);
+
+      expect(tabs.activeId, second.id);
+      expect(tabs.tabCount, 2);
+      expect(tabs.tabs.map((BrowserTab t) => t.id), contains(first.id));
+      expect(tabs.tabs.map((BrowserTab t) => t.id), isNot(contains(third.id)));
+
+      tabs.dispose();
+    });
+
+    test('第一个网页页签退不动就回到起始页', () async {
+      final TabManager tabs = TabManager();
+      final BrowserTab page = tabs.createTab(url: 'https://a.example/')!;
+
+      expect(await tabs.handleBack(), isTrue);
+      expect(tabs.isHomeActive, isTrue);
+      expect(tabs.tabCount, 0);
+      expect(tabs.tabs.map((BrowserTab t) => t.id), isNot(contains(page.id)));
 
       tabs.dispose();
     });

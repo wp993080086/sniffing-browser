@@ -15,7 +15,7 @@ import 'history_page.dart';
 /// 自写起始页。不发网络请求，输入后由 TabManager 转给当前页签导航。
 ///
 /// 视觉对照 design/mobile/browser.html 的 `.start` 区块：渐变 Logo +
-/// 胶囊搜索框 + 三个快捷入口 + 引擎提示。顶栏在 browser_header.dart。
+/// 胶囊搜索框 + 四个快捷入口 + 底部免责声明。顶栏在 browser_header.dart。
 class HomePage extends ConsumerWidget {
   const HomePage({super.key, this.logoSize = 72});
 
@@ -25,7 +25,6 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final SearchEngine engine = ref.watch(tabManagerProvider).searchEngine;
 
     // 输入框还聚焦着就把键盘带进下一页了，先收起再跳。
     void openPage(Widget page) {
@@ -40,61 +39,79 @@ class HomePage extends ConsumerWidget {
 
     return ColoredBox(
       color: scheme.surface,
-      child: Center(
-        child: SingleChildScrollView(
-          // 视觉重心校正：纯几何居中会被顶栏压得偏下，底部多留 40px
-          // 让主体上移一点（与设计稿 browser.html 的 .start 同步调整）。
-          padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              // 稿子 .start：logo 下直接接搜索框（应用名已从稿子移除）
-              BrandLogo(size: logoSize),
-              const SizedBox(height: 24),
-              _StartSearch(
-                onSubmit: (String value) =>
-                    ref.read(tabManagerProvider).navigate(value),
+      // 免责声明固定在底部，SafeArea 避开系统导航条；主体仍居中且可滚动。
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: <Widget>[
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  // 视觉重心校正：纯几何居中会被顶栏压得偏下，底部多留 40px
+                  // 让主体上移一点（与设计稿 browser.html 的 .start 同步调整）。
+                  padding: const EdgeInsets.fromLTRB(28, 0, 28, 40),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      // 稿子 .start：logo 下直接接搜索框（应用名已从稿子移除）
+                      BrandLogo(size: logoSize),
+                      const SizedBox(height: 24),
+                      _StartSearch(
+                        onSubmit: (String value) =>
+                            ref.read(tabManagerProvider).navigate(value),
+                      ),
+                      const SizedBox(height: 24),
+                      // 四个快捷入口贴着搜索框：输入框是这一屏的主操作，
+                      // 历史 / 收藏 / 常用网址 / 解析是它的四个补充动作。
+                      //
+                      // 四个小按钮靠收紧间距在 320dp 宽的机器上也放得下，不用 Wrap。
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          _QuickAction(
+                            icon: 'browser/history',
+                            label: '历史记录',
+                            onTap: () => openPage(const HistoryPage()),
+                          ),
+                          const SizedBox(width: 10),
+                          _QuickAction(
+                            icon: 'common/star',
+                            label: '收藏夹',
+                            onTap: () => openPage(const BookmarkPage()),
+                          ),
+                          const SizedBox(width: 10),
+                          _QuickAction(
+                            icon: 'browser/quick-links',
+                            label: '常用网址',
+                            onTap: () => openPage(const CommonSitesPage()),
+                          ),
+                          const SizedBox(width: 10),
+                          _QuickAction(
+                            icon: 'media/film',
+                            label: '视频解析',
+                            onTap: () => openPage(const VideoResolverPage()),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 24),
-              // 四个快捷入口贴着搜索框：输入框是这一屏的主操作，
-              // 历史 / 收藏 / 常用网址 / 解析是它的四个补充动作。
-              //
-              // 四个小按钮靠收紧间距在 320dp 宽的机器上也放得下，不用 Wrap。
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  _QuickAction(
-                    icon: 'browser/history',
-                    label: '历史记录',
-                    onTap: () => openPage(const HistoryPage()),
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickAction(
-                    icon: 'common/star',
-                    label: '收藏夹',
-                    onTap: () => openPage(const BookmarkPage()),
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickAction(
-                    icon: 'browser/quick-links',
-                    label: '常用网址',
-                    onTap: () => openPage(const CommonSitesPage()),
-                  ),
-                  const SizedBox(width: 10),
-                  _QuickAction(
-                    icon: 'media/film',
-                    label: '视频解析',
-                    onTap: () => openPage(const VideoResolverPage()),
-                  ),
-                ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 10),
+              child: Text(
+                '免责声明：使用本软件产生的一切行为与后果均由使用者自行承担，'
+                '与作者无关；请遵守法律法规，勿用于侵权或非法用途。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 10,
+                  height: 1.4,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 20),
-              Text(
-                '当前搜索引擎：${engine.label} · 可在上方工具栏切换',
-                style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
