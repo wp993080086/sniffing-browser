@@ -81,8 +81,8 @@ class _ToolbarRow extends StatelessWidget {
       child: Row(
         spacing: 4,
         children: <Widget>[
-          const Spacer(),
           const _RedirectGuardButton(),
+          const Spacer(),
           const _TabsButton(),
           const _DownloadButton(),
           const _SettingsButton(),

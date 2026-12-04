@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_snack.dart';
@@ -240,6 +241,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ),
             ],
           ),
+          const SizedBox(height: 20),
+          const SectionLabel('关于'),
+          const _AboutCard(),
           // 列表末尾：常规留白 + 键盘高度（键盘弹出时代理卡要能滚上来）
           const _BottomInsetSpacer(),
         ],
@@ -276,6 +280,62 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       builder: (BuildContext context) => _SearchEngineDialog(current: current),
     );
     if (picked != null) ref.read(tabManagerProvider).setSearchEngine(picked);
+  }
+}
+
+/// 关于卡片：仓库地址 / 版本号 / 作者。纯展示，不做跳转。
+/// 三个值都来自 AppConstants，升级版本只改 AppConstants + pubspec。
+class _AboutCard extends StatelessWidget {
+  const _AboutCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return GroupCard(
+      rows: <Widget>[
+        const _AboutRow(label: '仓库地址', value: AppConstants.repoUrl),
+        _AboutRow(label: '版本号', value: AppConstants.displayVersion),
+        const _AboutRow(label: '作者', value: AppConstants.author),
+      ],
+    );
+  }
+}
+
+class _AboutRow extends StatelessWidget {
+  const _AboutRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color labelColor = isDark ? scheme.onSurface : AppColors.text1;
+    final Color valueColor = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: <Widget>[
+          SizedBox(
+            width: 56,
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 14, color: labelColor),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              softWrap: true,
+              style: TextStyle(fontSize: 12, height: 1.5, color: valueColor),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

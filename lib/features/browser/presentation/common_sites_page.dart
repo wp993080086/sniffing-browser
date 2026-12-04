@@ -143,6 +143,7 @@ const List<_Group> _groups = <_Group>[
     _Site('555电影', 'https://o8tv.com/', false),
     _Site('小蜜蜂影院', 'https://xmfyy.com/', false),
     _Site('下次一定 - 电影大全', 'https://iiice.cn/', false),
+    _Site('懂片帝', 'https://dongpian.ai/', false),
   ]),
   _Group('云盘 & 文档', 'sites/anchor-cloud.svg', <_Site>[
     _Site('百度网盘', 'https://pan.baidu.com', false),

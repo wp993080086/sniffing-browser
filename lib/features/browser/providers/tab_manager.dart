@@ -226,7 +226,8 @@ class TabManager extends ChangeNotifier {
     notifyListeners();
   }
 
-  void closeTab(String id) {
+  /// 关闭页签。默认落到右边那个（或左边），系统返回关页签时落回前一个。
+  void closeTab(String id, {bool preferPrevious = false}) {
     final BrowserTab? tab = _byId(id);
     if (tab == null) return;
     if (tab.pinned) {
@@ -242,9 +243,9 @@ class TabManager extends ChangeNotifier {
 
     // 起始页永不删除，所以 _tabs 不会空；关光网页页签就落回起始页。
     if (wasActive) {
-      // 关掉当前页签后落到相邻的那个：优先右边，没有就退回左边。
-      final BrowserTab next =
-          _tabs[index >= _tabs.length ? _tabs.length - 1 : index];
+      final BrowserTab next = preferPrevious
+          ? _tabs[index > 0 ? index - 1 : 0]
+          : _tabs[index >= _tabs.length ? _tabs.length - 1 : index];
       activateTab(next.id);
     } else {
       notifyListeners();
@@ -273,8 +274,19 @@ class TabManager extends ChangeNotifier {
 
   Future<void> goForward() => activeTab.page.goForward();
 
-  /// 系统返回手势：网页能后退就后退，退不动返回 false 交给系统退出。
-  Future<bool> handleBack() => activeTab.page.goBackIfPossible();
+  /// 系统返回手势。返回 true 表示已处理，不交给系统退出应用。
+  ///
+  /// - 当前是网页页签：先问网页有没有上一页，有就后退；
+  /// - 退不动：关掉当前页签，回到它前面那个（前面没有就是起始页）；
+  /// - 当前就是起始页：这里只拦住，双击退出由界面层处理（要弹提示）。
+  Future<bool> handleBack() async {
+    final BrowserTab tab = activeTab;
+    if (tab.pinned) return true;
+
+    if (await tab.page.goBackIfPossible()) return true;
+    closeTab(tab.id, preferPrevious: true);
+    return true;
+  }
 
   /// 在新页签打开一个地址（`target=_blank` / `window.open` 转过来的）。
   Future<void> openInNewTab(String url) async {
