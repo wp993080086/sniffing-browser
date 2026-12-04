@@ -10,12 +10,11 @@
         <item name="android:windowSplashScreenBackground">@color/launch_surface_dark</item>
         <!-- 与浅色同理：显式指定图标与深色图标底，避免系统回退到默认
              launcher 图标后，透明圆角处露出 OEM 的深色底造成黑角。 -->
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <!-- 同浅色：系统 splash 用带留白版本，避免遮罩裁掉 logo 四角。 -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_system_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_surface_dark</item>
         <item name="android:statusBarColor">@color/launch_surface_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <!-- 深色导航栏显式染色，避免部分 ROM 的白色底条。 -->
-        <item name="android:navigationBarColor">@color/launch_surface_dark</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your
@@ -29,7 +28,5 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:statusBarColor">@color/launch_surface_dark</item>
         <item name="android:windowLightStatusBar">false</item>
-        <!-- 深色导航栏显式染色，避免部分 ROM 的白色底条。 -->
-        <item name="android:navigationBarColor">@color/launch_surface_dark</item>
     </style>
 </resources>

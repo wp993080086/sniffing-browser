@@ -12,15 +12,14 @@
              默认 launcher（adaptive）图标，部分 ROM 会给它加深色底，圆角的
              透明区就露出黑角。显式指定洗干净的 PNG + 与背景同色的图标底，
              消除这条 OEM 差异。低版本自动忽略这两个属性。 -->
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <!-- 系统 splash 会把图标套进圆形/圆角遮罩并放大，用带留白版本，
+             避免 logo 四角被裁；Flutter 开屏仍用 ic_splash_logo 保持位置对齐。 -->
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_system_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@color/launch_surface_light</item>
         <!-- Theme.Light 的状态栏默认是黑色，就是启动时「顶部一节黑」的来源。
              设成与顶栏同色；Flutter 首帧后由 BrowserHeader 的 AnnotatedRegion 接管。 -->
         <item name="android:statusBarColor">@color/launch_surface_light</item>
         <item name="android:windowLightStatusBar">true</item>
-        <!-- 导航栏默认按系统主题绘制，深色模式下部分 ROM 是白底，
-             和深色页面脱节；显式跟随窗口底色。 -->
-        <item name="android:navigationBarColor">@color/launch_surface_light</item>
     </style>
     <!-- Theme applied to the Android Window as soon as the process has started.
          This theme determines the color of the Android Window while your
@@ -35,8 +34,5 @@
         <item name="android:windowBackground">@drawable/launch_background</item>
         <item name="android:statusBarColor">@color/launch_surface_light</item>
         <item name="android:windowLightStatusBar">true</item>
-        <!-- 导航栏默认按系统主题绘制，深色模式下部分 ROM 是白底，
-             和深色页面脱节；显式跟随窗口底色。 -->
-        <item name="android:navigationBarColor">@color/launch_surface_light</item>
     </style>
 </resources>

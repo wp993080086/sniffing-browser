@@ -26,6 +26,10 @@ class ResourceTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final MediaType type = item.type;
+    // 多条 HLS 里按文件名猜主清单，弱提示，不影响下载器的实际解析。
+    final bool isMaster =
+        type == MediaType.hls &&
+        MediaClassifier.isLikelyMasterPlaylist(item.url);
 
     // 稿子 .res-card:active { transform:scale(.985) }。
     // 点整行看预览，右侧按钮才是下载：列表里名字都长一个样，
@@ -39,6 +43,7 @@ class ResourceTile extends ConsumerWidget {
       scale: 0.985,
       // 卡片间距由列表 separator 提供，这里不再自带上下留白。
       child: AppCard(
+        badge: isMaster ? const _MasterBadge() : null,
         child: Row(
           spacing: 12,
           children: <Widget>[
@@ -57,11 +62,6 @@ class ResourceTile extends ConsumerWidget {
                   Text(
                     <String>[
                       type.label,
-                      // 多条 HLS 里按文件名标出疑似主清单，告诉用户点哪条能拿到
-                      // 全部清晰度；判断是弱提示，不影响下载器的实际解析。
-                      if (type == MediaType.hls &&
-                          MediaClassifier.isLikelyMasterPlaylist(item.url))
-                        '主清单',
                       if (item.contentLength != null)
                         FormatUtil.bytes(item.contentLength),
                       if (item.label != null) item.label!,
@@ -80,6 +80,45 @@ class ResourceTile extends ConsumerWidget {
             ),
             _DownloadButton(item: item),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// HLS 疑似主清单角标，贴卡片右上角，样式对齐下载任务卡的 _StatusBadge。
+/// 深色下用深底 + 提亮的功能色，避免字色压在深底上糊成一片。
+class _MasterBadge extends StatelessWidget {
+  const _MasterBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.surfaceContainerHighest : AppColors.infoBg,
+        borderRadius: const BorderRadius.only(
+          topRight: Radius.circular(16),
+          bottomLeft: Radius.circular(8),
+        ),
+        border: Border(
+          left: BorderSide(
+            color: isDark ? scheme.outlineVariant : AppColors.border,
+          ),
+          bottom: BorderSide(
+            color: isDark ? scheme.outlineVariant : AppColors.border,
+          ),
+        ),
+      ),
+      child: Text(
+        '主清单',
+        style: TextStyle(
+          fontSize: 10,
+          height: 1.0,
+          fontWeight: FontWeight.w500,
+          color: isDark ? AppColors.darkInfo : AppColors.info,
         ),
       ),
     );

@@ -38,12 +38,7 @@ class BrowserHeader extends ConsumerWidget {
     // 顶栏不再是 AppBar，状态栏图标的明暗要自己声明，否则深色主题下看不见。
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(
-            statusBarColor: Colors.transparent,
-            // 系统导航栏默认按主题走，深色下部分 ROM 是白底；显式跟随页面底色，
-            // 与原生 theme 的 navigationBarColor 保持一致。
-            systemNavigationBarColor: scheme.surface,
-          ),
+          .copyWith(statusBarColor: Colors.transparent),
       child: Material(
         color: scheme.surface,
         child: SafeArea(
@@ -52,7 +47,7 @@ class BrowserHeader extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               AddressBar(onSubmit: onNavigate),
-              const _ToolbarRow(),
+              _ToolbarRow(showEngine: browser.isHomeActive),
               ValueListenableBuilder<double>(
                 valueListenable: browser.progress,
                 builder: (BuildContext context, double value, Widget? child) {
@@ -78,21 +73,24 @@ class BrowserHeader extends ConsumerWidget {
 /// 第二行：引擎切换 + 盾牌 / 页签 / 下载 / 设置。
 /// 稿子 `.tb-row`：上边距 4px，左右 16，底部 8，按钮间距 4px。
 class _ToolbarRow extends StatelessWidget {
-  const _ToolbarRow();
+  const _ToolbarRow({required this.showEngine});
+
+  /// 搜索引擎只服务于起始页的输入框，网页页签里没有意义。
+  final bool showEngine;
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: Row(
         spacing: 4,
         children: <Widget>[
-          _EngineButton(),
-          Spacer(),
-          _RedirectGuardButton(),
-          _TabsButton(),
-          _DownloadButton(),
-          _SettingsButton(),
+          if (showEngine) const _EngineButton(),
+          const Spacer(),
+          const _RedirectGuardButton(),
+          const _TabsButton(),
+          const _DownloadButton(),
+          const _SettingsButton(),
         ],
       ),
     );
