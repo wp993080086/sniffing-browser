@@ -68,8 +68,13 @@ flutter:
   uses-material-design: true
 
   # 设计稿图标（Lucide 风格，来源 design/standard.html 的 sprite）
+  # Flutter 打包不递归子目录，需逐个列出
   assets:
-    - assets/icons/
+    - assets/icons/common/
+    - assets/icons/browser/
+    - assets/icons/media/
+    - assets/icons/settings/
+    - assets/icons/sites/
 
 # ---------------------------------------------------------------------------
 # 鸿蒙构建时，把上面的 flutter_inappwebview 替换为下面这段：
