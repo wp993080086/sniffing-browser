@@ -3,8 +3,10 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/logging/app_log.dart';
+import '../../../core/platform/webview_cookies.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/utils/format_util.dart';
+import '../data/thumbnail_service.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
 import 'download_action.dart';
@@ -64,28 +66,58 @@ class MediaPreviewPage extends ConsumerWidget {
 }
 
 /// 大图预览。取不到图时直接说明原因，不留空白。
-class _ImageView extends StatelessWidget {
+///
+/// 和缩略图共用一套请求头：Android 上必须补 WebView 的 Cookie，否则
+/// 瑞数一类 WAF 只回挑战页，图片 dead —— 表现就是「列表里有缩略图，
+/// 点开大图却打不开」。先异步取 Cookie 合并好再发图片请求。
+class _ImageView extends StatefulWidget {
   const _ImageView({required this.item});
 
   final MediaItem item;
 
   @override
+  State<_ImageView> createState() => _ImageViewState();
+}
+
+class _ImageViewState extends State<_ImageView> {
+  /// null 表示 Cookie 还没取到，先用缓存头渲染，避免首屏空白。
+  Map<String, String>? _headers;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHeaders();
+  }
+
+  Future<void> _loadHeaders() async {
+    final Map<String, String> headers =
+        await ThumbnailService.headersWithCookies(
+      widget.item,
+      WebViewCookies.forUrl,
+    );
+    if (!mounted) return;
+    setState(() => _headers = headers);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Map<String, String> headers = _headers ?? widget.item.requestHeaders;
     return InteractiveViewer(
       minScale: 1,
       maxScale: 4,
       child: Center(
         child: Image.network(
-          item.url,
-          // 少了 Referer / Cookie，CDN 上的图一律 403，预览等于没做。
-          headers: item.requestHeaders,
+          // headers 变化时要重新加载：key 跟着 Cookie 是否补齐切换。
+          key: ValueKey<bool>(_headers != null),
+          widget.item.url,
+          headers: headers,
           fit: BoxFit.contain,
           errorBuilder:
               (BuildContext context, Object error, StackTrace? stack) =>
                   _Unavailable(
                     title: '图片打不开',
-                    detail: '站点可能需要登录态，或链接已过期。下载多半也会失败。',
+                    detail: '这个地址当前取不到图（可能需要登录态、或链接已过期）。',
                     color: scheme.error,
                   ),
         ),
