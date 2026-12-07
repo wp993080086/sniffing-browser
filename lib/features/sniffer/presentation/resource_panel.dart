@@ -15,7 +15,7 @@ import 'resource_tile.dart';
 
 /// 打开资源面板。
 ///
-/// 窄屏（含 Android）走底部抽屉，视觉 1:1 对照 design/mobile/sniff.html
+/// 窄屏（含 Android）走底部抽屉，视觉 1:1 对照 design/sniff.html
 /// 的 `.drawer`：fill-1 底、顶部圆角 22、自定义 grabber，高度取屏高 80%。
 /// Windows 且宽度 > 768 时改为右侧 420dp 的侧边抽屉 —— 宽屏下底部抽屉
 /// 会被拉成一条横贯全屏的长条，列表一行放太多卡片反而难扫。

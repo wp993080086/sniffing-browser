@@ -10,7 +10,7 @@ import 'design_icon.dart';
 
 /// 顶栏第一层：后退 / 前进 / 地址胶囊 / 收藏 / 刷新（加载中变停止）。
 ///
-/// 视觉 1:1 对照 design/mobile/browser.html 的 `.toolbar` 第一行。
+/// 视觉 1:1 对照 design/browser.html 的 `.toolbar` 第一行。
 /// 搜索引擎和功能入口在第二层（`browser_header.dart`），
 /// 这里只留导航与输入，地址栏才能拿到足够宽度。
 class AddressBar extends ConsumerStatefulWidget {

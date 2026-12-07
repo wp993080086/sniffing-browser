@@ -16,7 +16,7 @@ import '../domain/media_type.dart';
 import 'download_action.dart';
 import 'media_preview_page.dart';
 
-/// 单条捕获结果，视觉对照 design/mobile/sniff.html 的 `.res-card`：
+/// 单条捕获结果，视觉对照 design/sniff.html 的 `.res-card`：
 /// 与下载页 / 下载库任务卡同款（AppCard），缩略图 + 文件名/类型行 + 下载按钮。
 class ResourceTile extends ConsumerWidget {
   const ResourceTile({super.key, required this.item});

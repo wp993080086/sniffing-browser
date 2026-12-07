@@ -14,7 +14,7 @@ import 'history_page.dart';
 
 /// 自写起始页。不发网络请求，输入后由 TabManager 转给当前页签导航。
 ///
-/// 视觉对照 design/mobile/browser.html 的 `.start` 区块：渐变 Logo +
+/// 视觉对照 design/browser.html 的 `.start` 区块：渐变 Logo +
 /// 胶囊搜索框 + 四个快捷入口 + 底部免责声明。顶栏在 browser_header.dart。
 class HomePage extends ConsumerWidget {
   const HomePage({super.key, this.logoSize = 72});

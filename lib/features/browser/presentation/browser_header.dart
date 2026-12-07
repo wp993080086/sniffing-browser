@@ -19,7 +19,7 @@ import 'tab_switcher.dart';
 /// （盾牌、页签、下载、设置）。分开的理由很实际：以前全塞在 52px 的
 /// AppBar 里，地址栏只剩一半宽度，功能按钮还得跟标题抢位置。
 ///
-/// 视觉 1:1 对照 design/mobile/browser.html 的 `.toolbar`。
+/// 视觉 1:1 对照 design/browser.html 的 `.toolbar`。
 ///
 /// 日志入口不在这里：它和「设置 → 排查」是同一个页面，留两个入口只会让人
 /// 猜哪个才是正路。

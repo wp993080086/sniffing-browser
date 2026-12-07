@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 设计稿主题色，取值一一对应 `design/mobile/base.css` 的 CSS 变量。
+/// 设计稿主题色，取值一一对应 `design/base.css` 的 CSS 变量。
 ///
 /// 命名保持设计稿口径（brand-5、accent-5 等），方便对照稿子查色。
 class AppColors {

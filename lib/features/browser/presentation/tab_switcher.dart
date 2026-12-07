@@ -15,7 +15,7 @@ import 'design_icon.dart';
 /// 用底部 Modal 而不是自定义浮层：返回手势关掉它由 Navigator 自己处理，
 /// 不用和浏览器的 PopScope 抢优先级。
 ///
-/// 视觉 1:1 对照 design/mobile/tabs.html 的 `.drawer`：fill-1 底、顶部圆角
+/// 视觉 1:1 对照 design/tabs.html 的 `.drawer`：fill-1 底、顶部圆角
 /// 22、高度取页面总高度的 80%。
 Future<void> showTabSwitcher(BuildContext context) {
   // 高度取页面总高度的 80%。

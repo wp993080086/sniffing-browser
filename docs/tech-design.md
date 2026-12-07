@@ -33,7 +33,7 @@ Android MediaStore 导出、Android 原生 FFmpegKit 转码（TS→MP4 / 抽 MP3
 「导出」与「转 MP3」。8.0 原本定的「A 用例全绿才启动移动端原生导出 / FFmpeg」门槛
 由用户决定提前解除，改用原生 AAR 方案落地（见 3.4、5.5）。A1 / A3~A6 仍未验收。
 
-**更新（2026-12-02）**：UI 按 `design/mobile/` 设计稿体系还原（通用控件沉淀在
+**更新（2026-12-02）**：UI 按 `design/` 设计稿体系还原（通用控件沉淀在
 `lib/core/theme/`，见 `.agents/rules/04-目录结构.md` 界面层约定）；浏览器支持 SPA
 站点导航（见 5.10）；Android 转码 MP3 真机验证通过。
 
