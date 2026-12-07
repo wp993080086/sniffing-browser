@@ -54,9 +54,9 @@ class AppSettings extends ChangeNotifier {
 
   /// 嗅探列表过滤小资源的阈值。单位是字节，0 表示不过滤。
   ///
-  /// 默认 1 MB：几 KB 的几乎都是缩略图 / 图标 / 统计像素，不是用户想下载的东西。
+  /// 默认 0（不过滤）：先让用户看得到全部资源，要不要过滤自己再设。
   /// 上限 1 GB，防止手滑多打几个 0 把正常视频也滤掉。
-  static const int defaultMinResourceSizeBytes = 1024 * 1024;
+  static const int defaultMinResourceSizeBytes = 0;
   static const int maxMinResourceSizeBytes = 1024 * 1024 * 1024;
 
   File get file =>

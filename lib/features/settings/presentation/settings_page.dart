@@ -44,14 +44,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final AppSettings settings = ref.read(appSettingsProvider);
     _proxyController = TextEditingController(text: settings.proxy);
     _concurrency = settings.segmentConcurrency;
-    // 整 MB 时用 MB 显示，其余（含 0）用 KB，省得看到 0.9765625 这种数。
+    // 整 MB 时用 MB 显示，其余用 KB，省得看到 0.9765625 这种数。
+    // 0（不过滤）留空，配合输入框的占位提示，比显示一个孤零零的 0 好懂。
     final int bytes = settings.minResourceSizeBytes;
     _sizeInKb = bytes % (1024 * 1024) != 0;
-    _sizeController = TextEditingController(
-      text: _sizeInKb
-          ? (bytes / 1024).toStringAsFixed(0)
-          : (bytes / (1024 * 1024)).toStringAsFixed(0),
-    );
+    _sizeController = TextEditingController(text: _sizeText(bytes));
   }
 
   @override
@@ -70,6 +67,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     await settings.setMinResourceSizeBytes(bytes);
   }
 
+  /// 字节数转输入框文案。0 留空，其余按当前单位换算。
+  String _sizeText(int bytes) {
+    if (bytes <= 0) return '';
+    return _sizeInKb
+        ? (bytes / 1024).toStringAsFixed(0)
+        : (bytes / (1024 * 1024)).toStringAsFixed(0);
+  }
+
   /// 切换单位保持字节数不变：1 MB → 1024 KB，而不是变成 1 KB。
   Future<void> _changeSizeUnit(bool inKb) async {
     final double? entered = double.tryParse(_sizeController.text.trim());
@@ -77,9 +82,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         ? 0
         : (entered * (_sizeInKb ? 1024 : 1024 * 1024)).round();
     setState(() => _sizeInKb = inKb);
-    _sizeController.text = inKb
-        ? (bytes / 1024).toStringAsFixed(0)
-        : (bytes / (1024 * 1024)).toStringAsFixed(0);
+    _sizeController.text = _sizeText(bytes);
     await _saveSize();
   }
 
@@ -194,8 +197,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     '捕获后先发一个 HEAD 请求读大小，小于阈值的不进列表，'
                     '读不到就照常显示。只作用于图片 / 视频 / 音频；'
                     'HLS 的清单只有几 KB，不代表视频大小，不受影响。',
-                desc: '填 0 关闭，改完对新捕获的资源生效',
-                trailing: _SizeInput(
+                desc: '留空或填 0 表示不过滤，改完对新捕获的资源生效',
+                below: _SizeInput(
                   controller: _sizeController,
                   inKb: _sizeInKb,
                   onUnitChanged: (bool inKb) =>
@@ -359,6 +362,7 @@ class _SettingRow extends StatelessWidget {
     this.help,
     this.desc,
     this.trailing,
+    this.below,
     this.onTap,
   });
 
@@ -369,6 +373,10 @@ class _SettingRow extends StatelessWidget {
   final String title;
   final String? desc;
   final Widget? trailing;
+
+  /// 标题下方整行宽度的附属控件（如输入框）。与 trailing 互斥，给调度
+  /// 需要点击/输入的区域用，避免挤在窄小的 trailing 里。
+  final Widget? below;
   final VoidCallback? onTap;
 
   @override
@@ -422,6 +430,10 @@ class _SettingRow extends StatelessWidget {
                         color: descColor,
                       ),
                     ),
+                  ],
+                  if (below != null) ...<Widget>[
+                    const SizedBox(height: 10),
+                    below!,
                   ],
                 ],
               ),
@@ -622,9 +634,10 @@ class _QHelpState extends State<_QHelp> {
   }
 }
 
-/// 小资源阈值输入：数字框 + KB/MB 切换，失焦或按回车保存。
+/// 小资源阈值输入：带边框的数字框占满整行，KB/MB 切换在框右侧独立按钮。
 ///
-/// 单位切换只换显示和换算基准，不动当前输入值；保存时才折算成字节落盘。
+/// 留空或 0 表示不过滤；失焦或按回车保存。单位切换只换换算基准，
+/// 保持当前字节数不变（1 MB → 1024 KB），保存时才折算成字节落盘。
 class _SizeInput extends StatelessWidget {
   const _SizeInput({
     required this.controller,
@@ -643,45 +656,79 @@ class _SizeInput extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color accent = isDark ? scheme.primary : AppColors.brand6;
+    final Color border = isDark ? scheme.outlineVariant : AppColors.border;
 
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        SizedBox(
-          width: 52,
+        Expanded(
           child: TextField(
             controller: controller,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            textAlign: TextAlign.right,
             onSubmitted: (_) => onSave(),
             onTapOutside: (_) {
               FocusManager.instance.primaryFocus?.unfocus();
               onSave();
             },
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 14,
               color: isDark ? scheme.onSurface : AppColors.text1,
             ),
-            decoration: const InputDecoration(
-              isCollapsed: true,
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.zero,
+            decoration: InputDecoration(
+              hintText: '留空或 0 不过滤',
+              hintStyle: TextStyle(
+                fontSize: 13,
+                color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+              ),
+              filled: true,
+              fillColor: isDark
+                  ? scheme.surfaceContainerHighest
+                  : AppColors.fill1,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide(color: accent, width: 1.5),
+              ),
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        PressableScale(
-          scale: 0.9,
-          onTap: () => onUnitChanged(!inKb),
-          borderRadius: BorderRadius.circular(6),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Text(
-              inKb ? 'KB' : 'MB',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: accent,
+        const SizedBox(width: 8),
+        // 单位按钮固定在 40px 高，不能再塞进 suffixIcon——Center 会把它
+        // 撑满输入框高度，变成一大块底色，输入框反而看不见。
+        SizedBox(
+          height: 40,
+          child: PressableScale(
+            scale: 0.9,
+            onTap: () => onUnitChanged(!inKb),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: isDark ? scheme.primaryContainer : AppColors.brand2,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: border),
+              ),
+              child: Center(
+                child: Text(
+                  inKb ? 'KB' : 'MB',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: accent,
+                  ),
+                ),
               ),
             ),
           ),

@@ -16,7 +16,7 @@ void main() {
     if (dir.existsSync()) await dir.delete(recursive: true);
   });
 
-  test('默认值：分片并发 6，代理留空，小资源阈值 1MB', () async {
+  test('默认值：分片并发 6，代理留空，小资源阈值 0（不过滤）', () async {
     final AppSettings settings = AppSettings(file: file);
     await settings.load();
     expect(settings.segmentConcurrency, AppSettings.defaultSegmentConcurrency);

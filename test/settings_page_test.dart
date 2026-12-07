@@ -44,9 +44,7 @@ void main() {
     expect(find.byType(DiagnosticsPage), findsOneWidget);
   });
 
-  testWidgets('小资源过滤行默认显示 1 MB，单位可切 KB', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('小资源过滤默认留空不过滤，单位可切 KB', (WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(800, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -55,15 +53,39 @@ void main() {
     );
     await tester.pump();
 
-    // 默认 1 MB：输入框显示 1，单位按钮是 MB。
+    // 默认 0（不过滤）：输入框留空，显示提示文案与 MB 单位。
     expect(find.text('过滤小资源'), findsOneWidget);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('留空或 0 不过滤'), findsOneWidget);
     expect(find.text('MB'), findsOneWidget);
 
-    // 切到 KB：保持字节数不变，显示 1024 KB。
+    // 留空时切到 KB，依旧留空（0 不变）。
+    await tester.tap(find.text('MB'));
+    await tester.pump();
+    expect(find.text('KB'), findsOneWidget);
+    expect(find.text('留空或 0 不过滤'), findsOneWidget);
+  });
+
+  testWidgets('小资源阈值输入数字后切换单位保持字节数', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: SettingsPage())),
+    );
+    await tester.pump();
+
+    final Finder input = find.byWidgetPredicate(
+      (Widget w) => w is TextField && w.decoration?.hintText == '留空或 0 不过滤',
+    );
+    expect(input, findsOneWidget);
+    await tester.enterText(input, '1');
+    // 1 MB → 切 KB 保持字节数，显示 1024。
     await tester.tap(find.text('MB'));
     await tester.pump();
     expect(find.text('KB'), findsOneWidget);
     expect(find.text('1024'), findsOneWidget);
+
+    // 日志系统的定时批量落盘，跨过去再结束测试。
+    await tester.pump(const Duration(milliseconds: 600));
   });
 }
