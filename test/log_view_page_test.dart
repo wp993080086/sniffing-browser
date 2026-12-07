@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:sniffingbrowser/core/theme/app_toast.dart';
 import 'package:sniffingbrowser/features/diagnostics/presentation/log_view_page.dart';
 
 /// 预览页解决的是「导出了却看不到」：内容要在应用内铺得出来、能复制、能分享。
@@ -29,8 +30,10 @@ void main() {
     await tester.runAsync(() async {
       await file.writeAsString(content);
       await tester.pumpWidget(
-        MaterialApp(
-          home: LogViewPage(path: file.path, title: title),
+        AppToastHost(
+          child: MaterialApp(
+            home: LogViewPage(path: file.path, title: title),
+          ),
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 120));
@@ -68,7 +71,9 @@ void main() {
 
     await pumpWithContent(tester, '甲\n乙');
     await tester.tap(find.byTooltip('复制全文'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    dismissAppToast();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(copied, '甲\n乙');
   });
@@ -87,7 +92,11 @@ void main() {
   testWidgets('文件读不出来时给错误提示而不是空白', (WidgetTester tester) async {
     await tester.runAsync(() async {
       await tester.pumpWidget(
-        MaterialApp(home: LogViewPage(path: p.join(root.path, '不存在.txt'))),
+        AppToastHost(
+          child: MaterialApp(
+            home: LogViewPage(path: p.join(root.path, '不存在.txt')),
+          ),
+        ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 120));
     });

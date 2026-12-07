@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/platform/webview_cookies.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
@@ -54,7 +54,7 @@ class _LoginStatePageState extends ConsumerState<LoginStatePage> {
   }
 
   void _toast(String message) {
-    showAppSnackBar(ScaffoldMessenger.of(context), message);
+    showAppToast(message);
   }
 
   Future<bool> _confirm({required String title, required String message}) {

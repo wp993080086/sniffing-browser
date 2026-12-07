@@ -6,7 +6,7 @@ import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
 import '../../../core/theme/app_card.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/confirm_dialog.dart';
@@ -211,7 +211,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   void _toast(String message) {
-    showAppSnackBar(ScaffoldMessenger.of(context), message);
+    showAppToast(message);
   }
 }
 
@@ -389,38 +389,20 @@ class _LibraryTile extends ConsumerWidget {
               appMenuItem<String>('delete', '删除文件'),
             ],
             onSelected: (String value) async {
-              final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
-                context,
-              );
               final String? path = task.savedPath;
               final DownloadQueue queue = ref.read(downloadQueueProvider);
               switch (value) {
                 case 'open':
                   if (path != null && !await MediaExporter.openFile(path)) {
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('没有找到能打开这个文件的应用'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
+                    showAppToast('没有找到能打开这个文件的应用');
                   }
                 case 'share':
                   if (path != null && !await MediaExporter.shareFile(path)) {
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text('没有找到能分享这个文件的应用'),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
+                    showAppToast('没有找到能分享这个文件的应用');
                   }
                 case 'export':
                   final ExportResult result = await queue.export(task.id);
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(result.displayMessage),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
+                  showAppToast(result.displayMessage);
                 case 'remove':
                   queue.remove(task.id);
                 case 'delete':
@@ -460,13 +442,7 @@ class _LibraryTile extends ConsumerWidget {
               final String? path = task.savedPath;
               if (path == null) return;
               if (!await MediaExporter.openFile(path)) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('没有找到能打开这个文件的应用'),
-                    duration: Duration(seconds: 2),
-                  ),
-                );
+                showAppToast('没有找到能打开这个文件的应用');
               }
             },
       // 长按进多选：比先找「多选」按钮顺手，和系统文件管理器一致。

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
@@ -196,7 +197,6 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   }
 
   Future<void> _export() async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final NavigatorState navigator = Navigator.of(context);
     setState(() => _exporting = true);
     try {
@@ -208,12 +208,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
       if (!mounted) return;
       // 先把按钮恢复，而不是等预览页 pop 回来——它可能开着很久。
       setState(() => _exporting = false);
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('已导出 ${LogExporter.labelOf(file)}'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      showAppToast('已导出 ${LogExporter.labelOf(file)}');
       // 导出完直接摊开给人看。以前手机上导出完只弹分享面板，用户连内容长
       // 什么样都看不到，等于把唯一的现场交出去了却没法自己读。
       await navigator.push(
@@ -223,12 +218,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('导出失败：$e'),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      showAppToast('导出失败：$e');
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -243,15 +233,9 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   }
 
   Future<void> _copy() async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final String text = await AppLog.instance.exportBundle();
     await Clipboard.setData(ClipboardData(text: text));
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('日志已复制到剪贴板'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    showAppToast('日志已复制到剪贴板');
   }
 
   void _clear() {
@@ -525,7 +509,11 @@ class _ChannelCardState extends State<_ChannelCard> {
                   AnimatedRotation(
                     turns: _expanded ? 0.5 : 0,
                     duration: const Duration(milliseconds: 150),
-                    child: DesignIcon('common/chev-down', size: 15, color: accent),
+                    child: DesignIcon(
+                      'common/chev-down',
+                      size: 15,
+                      color: accent,
+                    ),
                   ),
                 ],
               ),

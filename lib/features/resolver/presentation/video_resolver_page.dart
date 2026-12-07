@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../../core/utils/hash_util.dart';
@@ -269,10 +269,8 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
       );
     }
 
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop();
-    showAppSnackBar(
-      messenger,
+    showAppToast(
       videos.length == 1
           ? '已加入下载队列：${videos.first.displayName}'
           : '已加入下载队列：${videos.length} 个视频',
@@ -281,7 +279,7 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
 
   void _toast(String message) {
     if (!mounted) return;
-    showAppSnackBar(ScaffoldMessenger.of(context), message);
+    showAppToast(message);
   }
 
   @override
@@ -1093,7 +1091,9 @@ class _Thumb extends StatelessWidget {
               ),
         color: isDark ? scheme.primary : null,
       ),
-      child: Center(child: DesignIcon('media/film', size: 26, color: Colors.white)),
+      child: Center(
+        child: DesignIcon('media/film', size: 26, color: Colors.white),
+      ),
     );
 
     return ClipRRect(

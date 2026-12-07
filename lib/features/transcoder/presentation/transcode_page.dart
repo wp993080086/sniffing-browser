@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/empty_state.dart';
 import '../../../core/theme/popup_menu.dart';
@@ -136,9 +136,18 @@ class _JobList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (jobs.isEmpty) {
       return switch (filter) {
-        _Filter.running => const EmptyState(icon: 'settings/swap', title: '没有进行中的任务'),
-        _Filter.pending => const EmptyState(icon: 'settings/swap', title: '没有排队的任务'),
-        _Filter.done => const EmptyState(icon: 'settings/swap', title: '还没有完成的任务'),
+        _Filter.running => const EmptyState(
+          icon: 'settings/swap',
+          title: '没有进行中的任务',
+        ),
+        _Filter.pending => const EmptyState(
+          icon: 'settings/swap',
+          title: '没有排队的任务',
+        ),
+        _Filter.done => const EmptyState(
+          icon: 'settings/swap',
+          title: '还没有完成的任务',
+        ),
       };
     }
     return ListView.builder(
@@ -168,13 +177,12 @@ class _JobCard extends ConsumerWidget {
     return '产物：${p.basename(job.outputPath)}';
   }
 
-  Future<void> _open(BuildContext context) async {
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  Future<void> _open() async {
     final bool ok = await MediaExporter.openFile(
       job.mediaUri ?? job.artifactPath,
     );
     if (!ok) {
-      showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
+      showAppToast('没有找到能打开这个文件的应用');
     }
   }
 
@@ -185,9 +193,7 @@ class _JobCard extends ConsumerWidget {
     return PressableScale(
       scale: 0.98,
       // 只有完成的任务点卡片有动作：直接打开产物。其余状态点卡片无意义。
-      onTap: job.status == TranscodeStatus.completed
-          ? () => _open(context)
-          : null,
+      onTap: job.status == TranscodeStatus.completed ? _open : null,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -748,15 +754,11 @@ class _Menu extends ConsumerWidget {
         final TranscodeQueue queue = ref.read(transcodeQueueProvider);
         switch (value) {
           case 'open':
-            // 先抓 messenger：await 之后 context 可能已经失效。
-            final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
-              context,
-            );
             final bool ok = await MediaExporter.openFile(
               job.mediaUri ?? job.artifactPath,
             );
             if (!ok) {
-              showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
+              showAppToast('没有找到能打开这个文件的应用');
             }
           case 'cancel':
             queue.cancel(job.id);

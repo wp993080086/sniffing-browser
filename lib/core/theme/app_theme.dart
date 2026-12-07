@@ -108,7 +108,6 @@ ThemeData buildAppTheme(Brightness brightness) {
       color: isDark ? scheme.outlineVariant : AppColors.border,
       thickness: 1,
     ),
-    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     // 平台视图（WebView）无法被 SnapshotWidget 光栅化：zoom 转场对被盖住的
     // 路由做快照时，WebView 的原生视图会脱离 Flutter 场景直接浮在最上层，
     // 这就是「首页按钮打开二级页时闪现已打开页面」。关掉快照让路由子树按

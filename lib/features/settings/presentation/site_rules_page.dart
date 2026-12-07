@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_bar.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/pressable.dart';
@@ -35,12 +36,7 @@ class _SiteRulesPageState extends ConsumerState<SiteRulesPage> {
   Future<void> _save() async {
     await ref.read(appSettingsProvider).setSiteRules(_rules);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已保存，新发起的下载立即生效'),
-        duration: Duration(seconds: 2),
-      ),
-    );
+    showAppToast('已保存，新发起的下载立即生效');
   }
 
   /// 删除后静默落盘，不弹「已保存」提示。
@@ -439,9 +435,7 @@ class _EditPageState extends State<_EditPage> {
   void _done() {
     final String domain = _domain.text.trim().toLowerCase();
     if (domain.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('域名不能为空'), duration: Duration(seconds: 2)),
-      );
+      showAppToast('域名不能为空');
       return;
     }
     final Map<String, String> headers = <String, String>{};

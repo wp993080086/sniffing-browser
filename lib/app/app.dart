@@ -6,7 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app/providers.dart';
 import '../core/constants/app_constants.dart';
-import '../core/theme/app_snack.dart';
+import '../core/platform/back_navigation.dart';
+import '../core/theme/app_toast.dart';
 import '../core/theme/app_theme.dart';
 import '../features/browser/presentation/browser_page.dart';
 
@@ -32,22 +33,27 @@ class _SniffingBrowserAppState extends ConsumerState<SniffingBrowserApp> {
     unawaited(ref.read(downloadQueueProvider).restore());
     unawaited(ref.read(historyProvider).restore());
     unawaited(ref.read(bookmarkProvider).restore());
+
+    // 原生返回键通道：Android 侧直接接管物理/手势返回，再问这里怎么处理。
+    BackNavigation.register(ref);
   }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: AppConstants.appName,
-      scaffoldMessengerKey: appScaffoldMessengerKey,
-      debugShowCheckedModeBanner: false,
-      // 中文优先：engine 会把解析结果同步给 Android 的资源配置，WebView
-      // 里的文字选择菜单（复制/全选）语言由它决定，缺省 en_US 会是英文。
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
-      theme: buildAppTheme(Brightness.light),
-      darkTheme: buildAppTheme(Brightness.dark),
-      themeMode: ThemeMode.system,
-      home: const BrowserPage(),
+    return AppToastHost(
+      child: MaterialApp(
+        title: AppConstants.appName,
+        navigatorKey: appNavigatorKey,
+        debugShowCheckedModeBanner: false,
+        // 中文优先：engine 会把解析结果同步给 Android 的资源配置，WebView
+        // 里的文字选择菜单（复制/全选）语言由它决定，缺省 en_US 会是英文。
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        theme: buildAppTheme(Brightness.light),
+        darkTheme: buildAppTheme(Brightness.dark),
+        themeMode: ThemeMode.system,
+        home: const BrowserPage(),
+      ),
     );
   }
 }

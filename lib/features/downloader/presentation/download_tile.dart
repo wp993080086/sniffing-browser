@@ -7,7 +7,7 @@ import '../../../app/providers.dart';
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_card.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
@@ -377,7 +377,6 @@ class _Menu extends ConsumerWidget {
         appMenuItem<String>('remove', '移除记录'),
       ],
       onSelected: (String value) async {
-        final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
         // 后面要跨 await 再导航，先把 Navigator 抓在手里。
         final NavigatorState navigator = Navigator.of(context);
         if (value.startsWith('transcode:')) {
@@ -393,7 +392,7 @@ class _Menu extends ConsumerWidget {
             final String hint = PlatformInfo.isDesktop
                 ? '没有找到 ffmpeg，无法转换'
                 : '转换引擎不可用，请重启应用后重试';
-            showAppSnackBar(messenger, hint);
+            showAppToast(hint);
             return;
           }
 
@@ -403,17 +402,14 @@ class _Menu extends ConsumerWidget {
             sourceTaskId: task.id,
             displayName: task.fileName,
           );
-          showAppSnackBar(
-            messenger,
+          showAppToast(
             '已加入转换队列：${job.displayName}',
             duration: const Duration(seconds: 4),
             // 进度在独立的转换页，给一条直达入口，别让人回来找那行小字。
-            action: SnackBarAction(
-              label: '查看进度',
-              onPressed: () => navigator.push(
-                MaterialPageRoute<void>(
-                  builder: (BuildContext context) => const TranscodePage(),
-                ),
+            actionLabel: '查看进度',
+            onAction: () => navigator.push(
+              MaterialPageRoute<void>(
+                builder: (BuildContext context) => const TranscodePage(),
               ),
             ),
           );
@@ -433,19 +429,19 @@ class _Menu extends ConsumerWidget {
             final String? path = task.savedPath;
             if (path == null) return;
             if (!await MediaExporter.openFile(path)) {
-              showAppSnackBar(messenger, '没有找到能打开这个文件的应用');
+              showAppToast('没有找到能打开这个文件的应用');
             }
           case 'share':
             final String? path = task.savedPath;
             if (path == null) return;
             if (!await MediaExporter.shareFile(path)) {
-              showAppSnackBar(messenger, '没有找到能分享这个文件的应用');
+              showAppToast('没有找到能分享这个文件的应用');
             }
           case 'export':
             final ExportResult result = await ref
                 .read(downloadQueueProvider)
                 .export(task.id);
-            showAppSnackBar(messenger, result.displayMessage);
+            showAppToast(result.displayMessage);
           case 'remove':
             ref.read(downloadQueueProvider).remove(task.id);
         }

@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../../downloader/presentation/download_page.dart';
@@ -115,10 +115,7 @@ class _RedirectGuardButton extends ConsumerWidget {
       onTap: () {
         final bool next = !on;
         tabs.setBlockAutoRedirect(next);
-        showAppSnackBar(
-          ScaffoldMessenger.of(context),
-          next ? '已开启：脚本跳转改在后台页签打开' : '已关闭：脚本跳转直接在当前页打开',
-        );
+        showAppToast(next ? '已开启：脚本跳转改在后台页签打开' : '已关闭：脚本跳转直接在当前页打开');
       },
     );
   }

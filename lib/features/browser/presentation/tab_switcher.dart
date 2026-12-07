@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/drawer_sheet.dart';
 import '../../../core/theme/pressable.dart';
@@ -137,10 +137,7 @@ class _TabSwitcherSheet extends ConsumerWidget {
   void _createTab(BuildContext context, WidgetRef ref) {
     final BrowserTab? tab = ref.read(tabManagerProvider).createTab();
     if (tab == null) {
-      showAppSnackBar(
-        ScaffoldMessenger.of(context),
-        '页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）',
-      );
+      showAppToast('页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）');
       return;
     }
     Navigator.of(context).pop();
@@ -206,86 +203,90 @@ class _TabCard extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: tab.pinned
-                  // 起始页：固定不可关闭，图标 + 文案居中
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      spacing: 8,
-                      children: <Widget>[
-                        DesignIcon('common/home', size: 26, color: brand),
-                        Text(
-                          '主页',
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? scheme.onSurface : AppColors.text1,
+                    // 起始页：固定不可关闭，图标 + 文案居中
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        spacing: 8,
+                        children: <Widget>[
+                          DesignIcon('common/home', size: 26, color: brand),
+                          Text(
+                            '主页',
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? scheme.onSurface
+                                  : AppColors.text1,
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 8,
-                      children: <Widget>[
-                        Text(
-                          tab.displayHost.isEmpty ? '新页签' : tab.displayHost,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10,
-                            height: 1.4,
-                            color: isDark
-                                ? scheme.onSurfaceVariant
-                                : AppColors.text3,
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 8,
+                        children: <Widget>[
+                          Text(
+                            tab.displayHost.isEmpty ? '新页签' : tab.displayHost,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              height: 1.4,
+                              color: isDark
+                                  ? scheme.onSurfaceVariant
+                                  : AppColors.text3,
+                            ),
                           ),
-                        ),
                           // 稿子 .name：标题超宽省略；放宽到两行更容易认出页面。
                           Text(
                             _title(tab),
                             maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            height: 1.4,
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? scheme.onSurface : AppColors.text1,
-                          ),
-                        ),
-                        // 稿子 .preview：渐变浅底预览块（margin-top:auto 贴底）。
-                        // 必须 Expanded + 撑满宽度：Container 不定宽会缩成
-                        // 图标大小（CSS 块级元素默认撑满一行，Flutter 不是）；
-                        // 与 Spacer 分剩余空间会把块压扁、标题下留大空隙。
-                        // 字体放大、文字变高时块体收缩让位，不会溢出。
-                        Expanded(
-                          child: Container(
-                            width: double.infinity,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                begin: Alignment.bottomCenter,
-                                end: Alignment.topCenter,
-                                colors: <Color>[
-                                  Color(0x14B224EF),
-                                  Color(0x147579FF),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: isDark
-                                    ? scheme.outlineVariant
-                                    : AppColors.brand2,
-                              ),
-                            ),
-                            child: Center(
-                              child: DesignIcon(
-                                'media/film',
-                                size: 22,
-                                color: brand,
-                              ),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? scheme.onSurface
+                                  : AppColors.text1,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          // 稿子 .preview：渐变浅底预览块（margin-top:auto 贴底）。
+                          // 必须 Expanded + 撑满宽度：Container 不定宽会缩成
+                          // 图标大小（CSS 块级元素默认撑满一行，Flutter 不是）；
+                          // 与 Spacer 分剩余空间会把块压扁、标题下留大空隙。
+                          // 字体放大、文字变高时块体收缩让位，不会溢出。
+                          Expanded(
+                            child: Container(
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: <Color>[
+                                    Color(0x14B224EF),
+                                    Color(0x147579FF),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: isDark
+                                      ? scheme.outlineVariant
+                                      : AppColors.brand2,
+                                ),
+                              ),
+                              child: Center(
+                                child: DesignIcon(
+                                  'media/film',
+                                  size: 22,
+                                  color: brand,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
             // 起始页没有关闭键：它是浏览器的一部分，不是用户开的窗口。

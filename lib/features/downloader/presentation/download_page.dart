@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/popup_menu.dart';
@@ -151,7 +151,6 @@ class DownloadPage extends ConsumerWidget {
     final DownloadQueue queue = ref.read(downloadQueueProvider);
     final int count = queue.tasks.where(match).length;
     if (count == 0) return;
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final bool confirmed = await showConfirmDialog(
       context,
       title: title,
@@ -160,10 +159,7 @@ class DownloadPage extends ConsumerWidget {
     );
     if (!confirmed) return;
     final int deleted = await queue.clearWhere(match);
-    showAppSnackBar(
-      messenger,
-      '已清空 $count 项${deleted > 0 ? "（文件 $deleted 个）" : ""}',
-    );
+    showAppToast('已清空 $count 项${deleted > 0 ? "（文件 $deleted 个）" : ""}');
   }
 }
 

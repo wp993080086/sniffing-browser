@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sniffingbrowser/core/logging/app_log.dart';
 import 'package:sniffingbrowser/core/platform/storage_paths.dart';
+import 'package:sniffingbrowser/core/theme/app_toast.dart';
 import 'package:sniffingbrowser/features/diagnostics/presentation/diagnostics_page.dart';
 import 'package:sniffingbrowser/features/diagnostics/presentation/log_exports_page.dart';
 import 'package:sniffingbrowser/features/diagnostics/presentation/log_view_page.dart';
@@ -33,7 +34,9 @@ void main() {
   });
 
   Future<void> pumpPage(WidgetTester tester) async {
-    await tester.pumpWidget(const MaterialApp(home: DiagnosticsPage()));
+    await tester.pumpWidget(
+      const AppToastHost(child: MaterialApp(home: DiagnosticsPage())),
+    );
     await tester.pump();
   }
 
@@ -101,6 +104,9 @@ void main() {
     });
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    dismissAppToast();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(LogViewPage), findsOneWidget);
   });

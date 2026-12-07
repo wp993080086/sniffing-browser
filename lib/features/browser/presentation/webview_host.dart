@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../sniffer/data/cdp_sniffer.dart';
 import '../data/history_service.dart';
 import '../data/nav_guard.dart';
@@ -242,41 +243,12 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
     final BrowserTab? tab = _tabs.openInBackground(url);
     logWarn('WebView', '已把跳转隔离到后台页签: $url');
     if (tab == null) return;
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(
-      context,
+    showAppToast(
+      '已在后台页签打开：$host',
+      duration: const Duration(seconds: 4),
+      actionLabel: '查看',
+      onAction: () => _tabs.activateTab(tab.id),
     );
-    if (messenger == null) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          // Flutter 3.44 的 `SnackBar.persist` 默认值就是 `action != null`：
-          // 带按钮的提示**永远不会自己消失**，只能点一下。这里显式关掉。
-          persist: false,
-          duration: const Duration(seconds: 4),
-          content: Row(
-            children: <Widget>[
-              Expanded(child: Text('已在后台页签打开：$host')),
-              // 内置关闭键固定 24px，且不支持放大，自己放一个更大的。
-              IconButton(
-                icon: const Icon(Icons.close),
-                iconSize: 28,
-                // M3 的 SnackBar 是深色底，IconButton 默认取 onSurface 会看不见。
-                color: Theme.of(context).colorScheme.onInverseSurface,
-                tooltip: '关闭提示',
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-                onPressed: () => messenger.hideCurrentSnackBar(),
-              ),
-            ],
-          ),
-          action: SnackBarAction(
-            label: '查看',
-            onPressed: () => _tabs.activateTab(tab.id),
-          ),
-        ),
-      );
   }
 
   void _capture(String url) {

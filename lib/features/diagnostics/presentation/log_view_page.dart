@@ -8,7 +8,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/platform/media_exporter.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 
 /// 单份导出日志的应用内预览。
 ///
@@ -170,7 +170,7 @@ class _LogViewPageState extends State<LogViewPage> {
     if (text == null) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    showAppSnackBar(ScaffoldMessenger.of(context), '日志已复制到剪贴板');
+    showAppToast('日志已复制到剪贴板');
   }
 
   Future<void> _share() async {
@@ -179,11 +179,6 @@ class _LogViewPageState extends State<LogViewPage> {
         : await MediaExporter.openFile(widget.path);
     if (!mounted) return;
     if (ok) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('没有可用的应用打开，文件在 ${widget.path}'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    showAppToast('没有可用的应用打开，文件在 ${widget.path}');
   }
 }

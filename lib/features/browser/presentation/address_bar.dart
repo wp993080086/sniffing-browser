@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/pressable.dart';
 import '../providers/tab_manager.dart';
@@ -128,7 +128,7 @@ class _AddressBarState extends ConsumerState<AddressBar> {
     final bool added = ref
         .read(bookmarkProvider)
         .toggle(url: browser.currentUrl, title: browser.title);
-    showAppSnackBar(ScaffoldMessenger.of(context), added ? '已加入收藏' : '已取消收藏');
+    showAppToast(added ? '已加入收藏' : '已取消收藏');
   }
 
   /// 只在 https 上给锁图标。自写首页（空串）用地球。
@@ -182,7 +182,11 @@ class _UrlPill extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: <Widget>[
-          DesignIcon(secure ? 'common/lock' : 'common/globe', size: 16, color: hint),
+          DesignIcon(
+            secure ? 'common/lock' : 'common/globe',
+            size: 16,
+            color: hint,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(

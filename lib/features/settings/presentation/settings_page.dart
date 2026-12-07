@@ -7,7 +7,7 @@ import '../../../app/providers.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_bar.dart';
-import '../../../core/theme/app_snack.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/group_card.dart';
@@ -87,7 +87,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final AppSettings settings = ref.read(appSettingsProvider);
     await settings.setProxy(_proxyController.text);
     if (!mounted) return;
-    showAppSnackBar(ScaffoldMessenger.of(context), '已保存，新发起的请求立即生效');
+    showAppToast('已保存，新发起的请求立即生效');
   }
 
   @override

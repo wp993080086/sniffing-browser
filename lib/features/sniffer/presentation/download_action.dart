@@ -1,66 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/drawer_sheet.dart';
 import '../../downloader/data/download_queue.dart';
 import '../../downloader/domain/download_task.dart';
 import '../../downloader/domain/track_option.dart';
 import '../domain/media_item.dart';
-
-/// 当前显示的顶层提示。同一时间只保留一条，新的顶掉旧的。
-OverlayEntry? _activeToast;
-
-/// 顶层浮层提示（挂根 Overlay，深色胶囊样式与 SnackBar 一致）。
-///
-/// ScaffoldMessenger 的 SnackBar 渲染在页面 Scaffold 里，会被根路由弹出的
-/// 模态面板（嗅探抽屉、页签面板、轨道选择）整个盖住——这些面板里触发的
-/// 下载提示必须挂到根 Overlay 上才能看见。
-void _overlayToast(BuildContext context, String message) {
-  _activeToast?.remove();
-  final OverlayEntry entry = OverlayEntry(
-    builder: (BuildContext context) => Positioned(
-      left: 24,
-      right: 24,
-      bottom: MediaQuery.viewPaddingOf(context).bottom + 16,
-      child: IgnorePointer(
-        child: Material(
-          color: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.inverseSurface,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              message,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onInverseSurface,
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-  _activeToast = entry;
-  Overlay.of(context, rootOverlay: true).insert(entry);
-  unawaited(
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      // 期间被新提示顶掉的（引用不同）由新提示负责移除。
-      if (_activeToast == entry) {
-        entry.remove();
-        _activeToast = null;
-      }
-    }),
-  );
-}
 
 /// 把一条嗅探结果加入下载队列，并把结果提示出来。
 ///
@@ -93,7 +41,7 @@ void enqueueDownload(
       );
   final String hint = task.pairedTaskId != null ? '（已配对音轨，完成后自动合并）' : '';
   if (popOnDone) Navigator.of(context).maybePop();
-  _overlayToast(context, '已加入下载队列：${task.fileName}$hint');
+  showAppToast('已加入下载队列：${task.fileName}$hint');
 }
 
 /// 带轨道选择的下载。
@@ -112,8 +60,8 @@ Future<void> downloadWithChoice(
   }
 
   final DownloadQueue queue = ref.read(downloadQueueProvider);
-  // 抽屉盖在页面 SnackBar 之上，这里同样用根 Overlay 提示。
-  _overlayToast(context, '正在读取可用清晰度…');
+  // 抽屉盖在页面上，提示同样走根 Overlay。
+  showAppToast('正在读取可用清晰度…');
 
   final List<TrackOption> options = await queue.probeTracks(item);
   if (!context.mounted) return;
