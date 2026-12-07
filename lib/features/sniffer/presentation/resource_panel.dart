@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/platform/platform_info.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/drawer_sheet.dart';
 import '../../../core/theme/empty_state.dart';
@@ -12,12 +13,23 @@ import '../domain/media_item.dart';
 import '../domain/media_type.dart';
 import 'resource_tile.dart';
 
-/// 打开资源面板（底部抽屉）。
+/// 打开资源面板。
 ///
-/// 视觉 1:1 对照 design/mobile/sniff.html 的 `.drawer`：
-/// fill-1 底、顶部圆角 22、自定义 grabber。高度取页面总高度的 80%
-/// （有值态与空态同款）。
+/// 窄屏（含 Android）走底部抽屉，视觉 1:1 对照 design/mobile/sniff.html
+/// 的 `.drawer`：fill-1 底、顶部圆角 22、自定义 grabber，高度取屏高 80%。
+/// Windows 且宽度 > 768 时改为右侧 420dp 的侧边抽屉 —— 宽屏下底部抽屉
+/// 会被拉成一条横贯全屏的长条，列表一行放太多卡片反而难扫。
 Future<void> showResourcePanel(BuildContext context) {
+  final bool wideDesktop =
+      PlatformInfo.isWindowsDesktop &&
+      MediaQuery.sizeOf(context).width > 768;
+  if (wideDesktop) {
+    return showSideSheet<void>(
+      context: context,
+      builder: (BuildContext context) =>
+          const ResourcePanel(sideSheet: true),
+    );
+  }
   return showDrawerSheet<void>(
     context: context,
     builder: (BuildContext context) => SizedBox(
@@ -28,7 +40,10 @@ Future<void> showResourcePanel(BuildContext context) {
 }
 
 class ResourcePanel extends ConsumerStatefulWidget {
-  const ResourcePanel({super.key});
+  const ResourcePanel({super.key, this.sideSheet = false});
+
+  /// 侧边抽屉模式：隐藏底部抽屉专属的 grabber。
+  final bool sideSheet;
 
   @override
   ConsumerState<ResourcePanel> createState() => _ResourcePanelState();
@@ -58,18 +73,20 @@ class _ResourcePanelState extends ConsumerState<ResourcePanel> {
 
     return Column(
       children: <Widget>[
-        // 稿子 .grabber：44×4 圆角条
-        Container(
-          margin: const EdgeInsets.only(top: 10),
-          width: 44,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark
-                ? Theme.of(context).colorScheme.outlineVariant
-                : AppColors.borderStrong,
-            borderRadius: BorderRadius.circular(2),
+        // 稿子 .grabber：44×4 圆角条，仅底部抽屉有；侧边抽屉不需要抓手。
+        if (!widget.sideSheet)
+          Container(
+            key: const ValueKey<String>('resource_panel_grabber'),
+            margin: const EdgeInsets.only(top: 10),
+            width: 44,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? Theme.of(context).colorScheme.outlineVariant
+                  : AppColors.borderStrong,
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
-        ),
         _DrawerHead(sniffer: sniffer, count: all.length),
         // 稿子空态抽屉没有 chips 行，头部下面直接是空态
         if (all.isNotEmpty)
