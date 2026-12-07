@@ -437,8 +437,17 @@ class _ChannelCard extends StatefulWidget {
   State<_ChannelCard> createState() => _ChannelCardState();
 }
 
+/// 嗅探链路上的关键计数点：中文名 + 计数 key。
+class _DiagStep {
+  const _DiagStep(this.key, this.label);
+
+  final String key;
+  final String label;
+}
+
 class _ChannelCardState extends State<_ChannelCard> {
-  bool _expanded = false;
+  // 默认展开：这个卡片就是给人一眼判断"卡在哪一环"的，折叠起来没意义。
+  bool _expanded = true;
 
   @override
   Widget build(BuildContext context) {
@@ -530,7 +539,19 @@ class _ChannelCardState extends State<_ChannelCard> {
                 ),
               ),
               if (_expanded) ...<Widget>[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
+                _verdictCard(counters, channel == 'CDP'),
+                const SizedBox(height: 12),
+                ..._diagSteps(counters, channel == 'CDP'),
+                const SizedBox(height: 12),
+                Text(
+                  '以下为原始计数（供反馈排查用）',
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 if (entries.isEmpty)
                   Text(
                     '暂无计数。打开一个网页后回到这里看。',
@@ -562,6 +583,119 @@ class _ChannelCardState extends State<_ChannelCard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// 按嗅探链路顺序，把关键计数翻成中文 + 数值，一眼看卡在哪一环。
+  List<Widget> _diagSteps(Map<String, int> counters, bool cdp) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color normal = isDark
+        ? Theme.of(context).colorScheme.onSurface
+        : AppColors.text1;
+    final Color dim = isDark
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : AppColors.text3;
+
+    final List<_DiagStep> steps = <_DiagStep>[
+      const _DiagStep('webview.loadStart', '页面开始加载'),
+      if (cdp) const _DiagStep('cdp.responseReceived', 'CDP 捕获网络响应'),
+      if (!cdp) const _DiagStep('sniffer.shouldIntercept', '原生拦截请求'),
+      if (!cdp) const _DiagStep('sniffer.onLoadResource', '原生上报资源'),
+      const _DiagStep('sniffer.captured', '资源成功入列'),
+      const _DiagStep('sniffer.filteredSmall', '小资源被过滤'),
+      const _DiagStep('sniffer.cleared', '换页清空（累计）'),
+    ];
+
+    return <Widget>[
+      for (final _DiagStep step in steps)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: (counters[step.key] ?? 0) > 0 ? normal : dim,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  step.label,
+                  style: TextStyle(fontSize: 11, color: normal),
+                ),
+              ),
+              Text(
+                '${counters[step.key] ?? 0}',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: (counters[step.key] ?? 0) > 0 ? normal : dim,
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// 一句话结论：告诉用户当前链路断在最可能的一环，并给出可操作建议。
+  Widget _verdictCard(Map<String, int> counters, bool cdp) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Color accent = isDark ? scheme.primary : AppColors.brand6;
+
+    final int loadStart = counters['webview.loadStart'] ?? 0;
+    final int captured = counters['sniffer.captured'] ?? 0;
+    final int filtered = counters['sniffer.filteredSmall'] ?? 0;
+    final int cleared = counters['sniffer.cleared'] ?? 0;
+    final int network = cdp
+        ? (counters['cdp.responseReceived'] ?? 0)
+        : (counters['sniffer.shouldIntercept'] ?? 0) +
+              (counters['sniffer.onLoadResource'] ?? 0);
+
+    final String verdict;
+    if (loadStart == 0) {
+      verdict = '还没有打开过网页。先浏览一个页面，再回来看这里的计数。';
+    } else if (network == 0) {
+      verdict = cdp
+          ? '页面加载了，但 CDP 没收到任何网络响应，嗅探通道可能没挂上。'
+          : '页面加载了，但原生层一条资源回调都没上报，嗅探通道可能没生效。';
+    } else if (filtered > 0 && captured == 0) {
+      verdict = '抓到资源但全被「过滤小资源」拦下了：把设置里的阈值改成 0 再试。';
+    } else if (captured > 0 && cleared >= captured) {
+      verdict =
+          '抓到过 $captured 个资源，但换页时全被清空了（清空 $cleared 次）。'
+          '如果是在同一个页面反复跳转（如 WAF 验证回跳），已升级为保留资源；'
+          '真点了别的链接才会清空。';
+    } else if (captured > 0) {
+      verdict = '嗅探正常：已入列 $captured 个资源。列表若为空，检查抽屉右上角的类型筛选。';
+    } else {
+      verdict = '网络响应有 $network 条，但分类器没识别出任何可下载资源。';
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? scheme.primaryContainer : AppColors.brand2,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(Icons.lightbulb_outline, size: 16, color: accent),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              verdict,
+              style: TextStyle(fontSize: 11, height: 1.5, color: accent),
+            ),
+          ),
+        ],
       ),
     );
   }

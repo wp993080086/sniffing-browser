@@ -50,6 +50,19 @@ void main() {
     expect(find.text('运行日志'), findsOneWidget);
   });
 
+  testWidgets('嗅探诊断默认展开，中文链路与结论一眼可见', (WidgetTester tester) async {
+    await pumpPage(tester);
+
+    // 不用点展开：链路行和结论卡片打开日志页就能看到。
+    expect(find.text('页面开始加载'), findsOneWidget);
+    expect(find.text('资源成功入列'), findsOneWidget);
+    expect(
+      find.textContaining('还没有打开过网页'),
+      findsOneWidget,
+      reason: '没有任何计数时给出可操作的结论',
+    );
+  });
+
   testWidgets('关键字搜索按 tag 与正文匹配', (WidgetTester tester) async {
     await pumpPage(tester);
 
