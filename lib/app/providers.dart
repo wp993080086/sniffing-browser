@@ -13,6 +13,7 @@ import '../features/sniffer/data/resource_size_probe.dart';
 import '../features/sniffer/data/sniffer_service.dart';
 import '../features/sniffer/data/thumbnail_cache.dart';
 import '../features/sniffer/data/thumbnail_service.dart';
+import '../features/sniffer/domain/media_item.dart';
 import '../features/settings/data/app_settings.dart';
 import '../features/transcoder/data/transcode_queue.dart';
 import '../features/transcoder/data/transcode_store.dart';
@@ -46,9 +47,17 @@ final Provider<SnifferService> snifferProvider = Provider<SnifferService>(
 /// 嗅探列表缩略图：内存缓存 + 并发限制 + 请求去重，应用级单例。
 ///
 /// 不落盘 —— 嗅探结果本身不持久化，重启后列表就空了。
+///
+/// 图片缩略图与下载器共用 `WebViewCookies.forUrl`：瑞数一类 WAF 的 JS
+/// 挑战 token 在 Cookie 里，不带它只会拿到 405 挑战页，列表全是类型图标。
 final Provider<ThumbnailCache> thumbnailCacheProvider =
     Provider<ThumbnailCache>(
-      (Ref ref) => ThumbnailCache(loader: ThumbnailService.load),
+      (Ref ref) => ThumbnailCache(
+        loader: (MediaItem item) => ThumbnailService.load(
+          item,
+          cookieLoader: WebViewCookies.forUrl,
+        ),
+      ),
     );
 
 /// 转换队列带持久化：任务记录写在应用私有根目录，重启后还能看到历史，

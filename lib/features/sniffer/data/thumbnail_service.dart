@@ -13,6 +13,11 @@ import '../../transcoder/data/system_ffmpeg_engine.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
 
+/// 按 URL 现取 WebView Cookie 的回调，签名与下载器的 `CookieLoader` 一致。
+/// 缩略图和下载走同一个 CookieManager：瑞数一类 WAF 的 JS 挑战 token 就在
+/// 这里，不带它 Dart 的裸请求只会拿到 405 挑战页（表现为列表全是类型图标）。
+typedef ThumbCookieLoader = Future<String?> Function(String url);
+
 /// 把一条捕获资源变成可显示的小图。
 ///
 /// 各类型的取图方式完全不同，所以按类型分派：
@@ -43,10 +48,14 @@ class ThumbnailService {
     'accept-encoding',
   };
 
-  static Future<Uint8List?> load(MediaItem item, {int maxWidth = 160}) async {
+  static Future<Uint8List?> load(
+    MediaItem item, {
+    int maxWidth = 160,
+    ThumbCookieLoader? cookieLoader,
+  }) async {
     switch (item.type) {
       case MediaType.image:
-        return _image(item, maxWidth);
+        return _image(item, maxWidth, cookieLoader);
       case MediaType.video:
         return videoFrame(item, maxWidth: maxWidth);
       case MediaType.audio:
@@ -87,11 +96,18 @@ class ThumbnailService {
     }
   }
 
-  static Future<Uint8List?> _image(MediaItem item, int maxWidth) async {
+  static Future<Uint8List?> _image(
+    MediaItem item,
+    int maxWidth,
+    ThumbCookieLoader? cookieLoader,
+  ) async {
     final Uri? uri = Uri.tryParse(item.url);
     if (uri == null || !uri.hasScheme) return null;
 
-    final Map<String, String> headers = requestHeaders(item);
+    final Map<String, String> headers = await headersWithCookies(
+      item,
+      cookieLoader,
+    );
     (int, Uint8List?) result = await _fetchImage(uri, headers);
     if (result.$1 == 403) {
       // 与下载器同一套兜底：浏览器 UA 配 Dart 的指纹会被判成伪装，
@@ -247,6 +263,53 @@ class ThumbnailService {
       logDebug('Thumb', '抽帧失败 ${item.url}: $e\n$s');
       process?.kill();
       return null;
+    }
+  }
+
+  /// 在嗅探缓存的请求头上补 WebView 当前 Cookie。
+  ///
+  /// Android 的 `WebResourceRequest.getRequestHeaders()` 不含 Cookie，
+  /// 而瑞数一类 WAF 的挑战 token 正是写在 Cookie 里的 —— 下载器已经靠
+  /// `WebViewCookies.forUrl` 过这一关，缩略图必须走同一条路才拿得到图。
+  /// 取不到就按原样发，绝不因为 Cookie 失败让缩略图整个失效。
+  /// 公开给预览页复用：和缩略图走同一套「缓存头 + WebView Cookie」。
+  static Future<Map<String, String>> headersWithCookies(
+    MediaItem item,
+    ThumbCookieLoader? cookieLoader,
+  ) async {
+    final Map<String, String> headers = requestHeaders(item);
+    if (cookieLoader == null) return headers;
+
+    String? fromJar;
+    try {
+      fromJar = await cookieLoader(item.url);
+    } catch (e) {
+      logDebug('Thumb', '取 Cookie 失败 ${item.url}: $e');
+      return headers;
+    }
+    if (fromJar == null || fromJar.isEmpty) return headers;
+
+    // 嗅探到的同名 Cookie 优先（那是页面当时真实生效的值）。
+    final Map<String, String> merged = <String, String>{};
+    _parseCookie(fromJar, merged);
+    for (final String key in headers.keys.toList()) {
+      if (key.toLowerCase() != 'cookie') continue;
+      _parseCookie(headers.remove(key)!, merged);
+    }
+    if (merged.isEmpty) return headers;
+    headers['Cookie'] = merged.entries
+        .map((MapEntry<String, String> e) => '${e.key}=${e.value}')
+        .join('; ');
+    return headers;
+  }
+
+  static void _parseCookie(String raw, Map<String, String> out) {
+    for (final String part in raw.split(';')) {
+      final int eq = part.indexOf('=');
+      if (eq <= 0) continue;
+      final String name = part.substring(0, eq).trim();
+      if (name.isEmpty) continue;
+      out[name] = part.substring(eq + 1).trim();
     }
   }
 
