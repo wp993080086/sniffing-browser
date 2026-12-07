@@ -129,10 +129,24 @@ class SnifferService extends ChangeNotifier {
     String? mimeType,
     Map<String, String>? headers,
   }) {
-    if (MediaClassifier.isIgnorable(url)) return null;
+    // 壁纸站（netbian 等）的图片常被 WAF / 规则悄悄丢掉，只统计数量看不出
+    // 断在哪一环。对图片逐条记判定结果，统一「图片诊断」前缀便于筛选；
+    // 重名只在首次入列时记，避免 shouldIntercept + onLoadResource 双通道刷屏。
+    final bool trace = MediaClassifier.classifyUrl(url) == MediaType.image;
+
+    if (MediaClassifier.isIgnorable(url)) {
+      if (trace) logDebug('Sniffer', '图片诊断 · 丢弃(忽略规则): $url');
+      return null;
+    }
 
     final MediaType type = MediaClassifier.classifyUrl(url, mimeType: mimeType);
     if (type == MediaType.other) {
+      if (trace) {
+        logDebug(
+          'Sniffer',
+          '图片诊断 · 丢弃(分类器判为其它, mime=$mimeType): $url',
+        );
+      }
       // 扩展名像媒体、服务器却回了网页 —— 多半是站点把 404 兜底成首页。
       // 这种地址下了也放不出来，所以不入列表，但留一条日志便于排查
       // （否则用户会问"页面上的视频怎么没抓到"）。
@@ -186,10 +200,14 @@ class SnifferService extends ChangeNotifier {
         _probing.add(id)) {
       // 先探测、后入列：小于阈值的结果永远不出现在列表里，
       // 用户看不到「先冒出来又消失」的闪烁。失败 / 无长度一律放行。
+      if (trace) {
+        logDebug('Sniffer', '图片诊断 · 待大小探测(阈值 $threshold): $url');
+      }
       unawaited(_probeThenInsert(item, threshold, _generation));
       return null;
     }
 
+    if (trace) logDebug('Sniffer', '图片诊断 · 入列: $url');
     _insert(item);
     return item;
   }
@@ -265,6 +283,7 @@ class SnifferService extends ChangeNotifier {
     _generation++;
     _probing.clear();
     if (_items.isEmpty) return;
+    AppLog.instance.bump('sniffer.cleared', delta: _items.length);
     _items.clear();
     _cancelPendingNotify();
     notifyListeners();
