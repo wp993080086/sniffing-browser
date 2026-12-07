@@ -102,7 +102,6 @@ const List<_Group> _groups = <_Group>[
   _Group('壁纸 & 摄影', 'sites/anchor-wallpaper.svg', <_Site>[
     _Site('极简壁纸 - 壁纸', 'https://bz.zzzmh.cn', false),
     _Site('ROSI - 私房写真', 'https://www.rosipic.com', false),
-    _Site('彼岸图网 - 超清壁纸', 'https://pic.netbian.com', false),
     _Site('彼岸桌面 - 壁纸', 'http://www.netbian.com', false),
     _Site('故宫壁纸 - 国风壁纸', 'https://www.dpm.org.cn/lights/royal.html', false),
     _Site('喵喵图库 - 壁纸', 'https://www.mmpic.com', false),

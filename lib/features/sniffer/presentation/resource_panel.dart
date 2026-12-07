@@ -10,7 +10,6 @@ import '../../browser/providers/tab_manager.dart';
 import '../data/sniffer_service.dart';
 import '../domain/media_item.dart';
 import '../domain/media_type.dart';
-import '../../browser/presentation/design_icon.dart';
 import 'resource_tile.dart';
 
 /// 打开资源面板（底部抽屉）。
@@ -164,7 +163,7 @@ class _DrawerHead extends StatelessWidget {
 }
 
 /// 类型筛选 chips，对应稿子 `.chips` / `.chip`：
-/// 白底描边胶囊，选中态品牌渐变 + 白字 + 左侧 check。
+/// 白底描边胶囊，选中态品牌渐变 + 白字。
 /// 0 计数的类型也显示（稿子如此），只是不带数字。
 class _DrawerChips extends StatelessWidget {
   const _DrawerChips({
@@ -269,10 +268,6 @@ class _DrawerChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              if (selected) ...<Widget>[
-                DesignIcon('common/check', size: 14, color: Colors.white),
-                const SizedBox(width: 5),
-              ],
               Text(
                 count > 0 ? '$label $count' : label,
                 style: TextStyle(
