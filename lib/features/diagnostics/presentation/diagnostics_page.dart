@@ -602,6 +602,7 @@ class _ChannelCardState extends State<_ChannelCard> {
       if (cdp) const _DiagStep('cdp.responseReceived', 'CDP 捕获网络响应'),
       if (!cdp) const _DiagStep('sniffer.shouldIntercept', '原生拦截请求'),
       if (!cdp) const _DiagStep('sniffer.onLoadResource', '原生上报资源'),
+      const _DiagStep('sniffer.domHarvest', 'DOM 补抓大图'),
       const _DiagStep('sniffer.captured', '资源成功入列'),
       const _DiagStep('sniffer.filteredSmall', '小资源被过滤'),
       const _DiagStep('sniffer.cleared', '换页清空（累计）'),

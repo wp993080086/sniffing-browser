@@ -430,6 +430,72 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
 })();
 ''';
 
+  /// 从页面 DOM 兜底捞媒体链接。
+  ///
+  /// 为什么需要：壁纸 / 图库站的大图常是懒加载（`data-src`）或只放在
+  /// `srcset` / `<a href>` 里，真正的高清图请求可能被 WAF 拦在发起前，
+  /// 原生嗅探通道（shouldIntercept / onLoadResource）根本看不到 —— 表现
+  /// 就是「网页上看得见大图，嗅探列表里只有小图」。DOM 里一定有它的地址，
+  /// 页面加载完扫一遍补进嗅探即可。
+  ///
+  /// 只认带媒体扩展名的绝对 URL：CSS background、base64、装饰 svg 一律不碰，
+  /// 交给 [SnifferService.capture] 做最终分类、去重和忽略规则判断。
+  /// `srcset` 取描述符最大的那一档（2x > 1x、宽 > 窄），保证捞到的是高清版。
+  static const String _domMediaHarvest = r'''
+(function () {
+  var found = [];
+  var media = /\.(jpg|jpeg|png|gif|webp|bmp|avif|mp4|m4v|webm|mp3|m4a|aac|flac|m3u8|mpd)(\?|#|$)/i;
+
+  function add(u) {
+    if (!u || typeof u !== 'string') return;
+    u = u.trim();
+    if (u.indexOf('data:') === 0 || u.indexOf('blob:') === 0) return;
+    if (u.indexOf('//') === 0) u = location.protocol + u;
+    if (u.indexOf('http://') !== 0 && u.indexOf('https://') !== 0) return;
+    if (!media.test(u)) return;
+    if (found.indexOf(u) < 0) found.push(u);
+  }
+
+  // srcset：按像素密度 / 宽度描述符取最大的一档。
+  function addSrcset(set) {
+    if (!set) return;
+    var best = '', bestScore = 0;
+    set.split(',').forEach(function (part) {
+      var bits = part.trim().split(/\s+/);
+      if (!bits.length) return;
+      var score = 0;
+      if (bits.length > 1) {
+        var d = parseFloat(bits[1]);
+        if (!isNaN(d)) score = bits[1].indexOf('x') >= 0 ? d * 10000 : d;
+      }
+      if (score >= bestScore) { bestScore = score; best = bits[0]; }
+    });
+    add(best);
+  }
+
+  var imgs = document.querySelectorAll('img');
+  for (var i = 0; i < imgs.length; i++) {
+    var im = imgs[i];
+    add(im.currentSrc);
+    add(im.src);
+    add(im.getAttribute('data-src'));
+    add(im.getAttribute('data-original'));
+    addSrcset(im.getAttribute('srcset'));
+    addSrcset(im.getAttribute('data-srcset'));
+  }
+  var sources = document.querySelectorAll('source');
+  for (var j = 0; j < sources.length; j++) {
+    add(sources[j].src);
+    addSrcset(sources[j].getAttribute('srcset'));
+  }
+  var anchors = document.querySelectorAll('a[href]');
+  for (var k = 0; k < anchors.length; k++) {
+    add(anchors[k].href);
+  }
+  return found;
+})();
+''';
+
   /// 记一条浏览历史。
   ///
   /// 只有真正加载完成的网页才记：`onLoadStart` 里记会把失败页、被拦的重定向
@@ -522,6 +588,32 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
       }
     } catch (e) {
       logWarn('WebView', '页面补丁执行失败: $e');
+    }
+  }
+
+  /// 页面加载完成后从 DOM 兜底补抓媒体链接。
+  ///
+  /// 和原生嗅探互补：那条路靠请求真的发出去，懒加载 / WAF 拦截前的大图
+  /// 看不到；这条路直接读 DOM，网页显示得出来的图就一定有地址。
+  /// 失败只记日志，绝不影响页面。
+  Future<void> _harvestDomMedia(InAppWebViewController controller) async {
+    try {
+      final Object? raw = await controller.evaluateJavascript(
+        source: _domMediaHarvest,
+      );
+      if (raw is! List) return;
+      int added = 0;
+      for (final Object? value in raw) {
+        final String? url = value is String ? value : null;
+        if (url == null || url.isEmpty) continue;
+        if (_sniffer.capture(url: url) != null) added++;
+      }
+      if (added > 0) {
+        AppLog.instance.bump('sniffer.domHarvest', delta: added);
+        logInfo('WebView', 'DOM 兜底补抓 $added 个资源（${_tab.id}）');
+      }
+    } catch (e) {
+      logDebug('WebView', 'DOM 媒体扫描失败: $e');
     }
   }
 
@@ -630,6 +722,10 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
         _recordHistory(url);
         unawaited(_installPagePatch(controller));
         unawaited(_installMediaGovernor(controller));
+        // 懒加载图常在完成回调之后才挂 src，稍等一下再扫 DOM 兜底。
+        Timer(const Duration(milliseconds: 800), () {
+          if (mounted) unawaited(_harvestDomMedia(controller));
+        });
         if (widget.active) {
           // 首屏视频的 src 常常是 hydration 之后才挂上去的，等一会儿再兜一次。
           unawaited(_nudgeAutoplay(controller));
