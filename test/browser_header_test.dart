@@ -37,7 +37,6 @@ void main() {
     expect(find.byTooltip('刷新'), findsOneWidget);
 
     // 第二层
-    expect(find.text('百度'), findsOneWidget);
     // 设计稿复刻后第二行只有图标，入口改用 tooltip 定位。
     expect(find.byTooltip('下载队列'), findsOneWidget);
     expect(find.byTooltip('设置'), findsOneWidget);
@@ -51,16 +50,16 @@ void main() {
     expect(find.text('嗅探'), findsNothing);
 
     final Offset field = tester.getCenter(find.byType(TextField));
-    final Offset engine = tester.getCenter(find.text('百度'));
+    final Offset settings = tester.getCenter(find.byTooltip('设置'));
     final Offset download = tester.getCenter(find.byTooltip('下载队列'));
 
-    // 功能入口整体在地址栏下方，且引擎与下载同一行。
-    expect(engine.dy, greaterThan(field.dy));
+    // 功能入口整体在地址栏下方，且设置与下载同一行。
+    expect(settings.dy, greaterThan(field.dy));
     expect(download.dy, greaterThan(field.dy));
-    expect((engine.dy - download.dy).abs(), lessThan(1));
+    expect((settings.dy - download.dy).abs(), lessThan(1));
 
-    // 引擎在最左，功能按钮靠右。
-    expect(engine.dx, lessThan(download.dx));
+    // 功能按钮（下载、设置）靠右，设置在最右。
+    expect(download.dx, lessThan(settings.dx));
 
     // 两层加起来不该比原来的 52px 单层高太多。
     final double headerHeight = tester

@@ -58,7 +58,7 @@ void main() {
     });
 
     expect(find.byType(Image), findsOneWidget);
-    expect(_designIcon('image'), findsNothing);
+    expect(_designIcon('media/image'), findsNothing);
   });
 
   testWidgets('取不到图时退回类型图标', (WidgetTester tester) async {
@@ -70,7 +70,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(Image), findsNothing);
-    expect(_designIcon('image'), findsOneWidget);
+    expect(_designIcon('media/image'), findsOneWidget);
   });
 
   testWidgets('HLS 主清单显示主清单标签', (WidgetTester tester) async {
@@ -122,7 +122,7 @@ void main() {
     await tester.pump();
 
     expect(calls, 0);
-    expect(_designIcon('music'), findsOneWidget);
+    expect(_designIcon('media/music'), findsOneWidget);
   });
 }
 
