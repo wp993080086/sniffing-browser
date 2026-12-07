@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/app.dart';
 import 'core/constants/app_constants.dart';
 import 'core/logging/app_log.dart';
+import 'core/platform/desktop_window.dart';
 import 'core/platform/platform_info.dart';
 import 'core/platform/storage_paths.dart';
 import 'core/theme/app_theme.dart';
@@ -39,6 +40,10 @@ Future<void> main() async {
       }
 
       logInfo('Boot', '存储根目录: ${StoragePaths.root.path}');
+      // Windows：拦截点 X 关窗 + 系统托盘。这里只做插件注册，尽早装好
+      // 避免用户在这段间隙点 X 直接退出；弹窗要用的 navigator 上下文是
+      // 点 X 那一刻才取，那时主界面已挂载。
+      await DesktopWindowService.instance.initialize();
       // 日志是追加写的，跨多次启动之后没有分隔线就分不清哪段是哪次。
       AppLog.instance.banner(
         '启动 ${AppConstants.version} · ${PlatformInfo.displayName}',
