@@ -86,6 +86,11 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
   /// 拿它决定要不要把地址记成资源来源页。
   bool _navTrusted = true;
 
+  /// 上一次 onLoadStart 的「页面身份」（scheme+host+path，忽略 query/锚点）。
+  /// 用来区分「真的换了页面」和「同一页 reload / WAF 挑战跳回」——后者不该
+  /// 清空刚抓到的资源，否则会出现日志里 captured 有值、抽屉却空的情况。
+  String? _lastPageKey;
+
   /// 已隔离过的站。同一广告站 30 秒内只开一个后台页签。
   final Map<String, DateTime> _isolatedHosts = <String, DateTime>{};
 
@@ -103,6 +108,9 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
 
     _settings = InAppWebViewSettings(
       javaScriptEnabled: true,
+      // 部分站点（如 netbian）详情页是 https、壁纸原图却是 http。默认策略
+      // 会直接拦掉这类图片请求，嗅探层连 URL 都拿不到，只能抓到一堆装饰图。
+      mixedContentMode: MixedContentMode.MIXED_CONTENT_ALWAYS_ALLOW,
       // 视频站的播放器基本都要求自动播放能力，否则点了也没反应
       mediaPlaybackRequiresUserGesture: false,
       allowsInlineMediaPlayback: true,
@@ -254,6 +262,15 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
   void _capture(String url) {
     if (url.isEmpty) return;
     _sniffer.capture(url: url);
+  }
+
+  /// 页面身份：只取 scheme+host+path，丢掉 query 和锚点。
+  ///
+  /// 同一页面的多次 onLoadStart（下拉刷新、WAF 挑战跳回、location.reload）
+  /// 会得到同一个 key；真正点链接换页则 key 不同。用它决定要不要清空资源列表。
+  static String? _pageKey(Uri? url) {
+    if (url == null || !url.hasScheme) return null;
+    return '${url.scheme}://${url.host}${url.path}';
   }
 
   /// 自动播放兜底脚本。
@@ -576,11 +593,21 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
       onLoadStart: (InAppWebViewController controller, WebUri? url) {
         AppLog.instance.bump('webview.loadStart');
         // 换页面就清空本页签的捕获列表：跨页面的资源混在一起，用户很容易下错东西。
-        // 只清自己这一份，别的页签不受影响。
-        _sniffer.clear();
+        // 但同一页的 reload（WAF 挑战跳回、下拉刷新、location.reload）不该清——
+        // 否则刚抓到的图片被清掉，日志里 captured 有值、抽屉却空。只清自己这一份。
+        final String? key = _pageKey(url);
+        final bool samePage = key != null && key == _lastPageKey;
+        if (!samePage) {
+          _sniffer.clear();
+          _lastPageKey = key;
+        }
         _sniffer.setCurrentPage(url?.toString(), trusted: _navTrusted);
         _tabs.handleLoadStart(_tab.id, url);
-        logInfo('WebView', '开始加载（${_tab.id}）: ${url ?? "(空)"}');
+        logInfo(
+          'WebView',
+          '开始加载（${_tab.id}）: ${url ?? "(空)"}'
+              '${samePage ? "（同页重载，保留已捕获资源）" : ""}',
+        );
       },
       onLoadStop: (InAppWebViewController controller, WebUri? url) async {
         AppLog.instance.bump('webview.loadStop');
