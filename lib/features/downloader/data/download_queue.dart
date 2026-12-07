@@ -126,7 +126,7 @@ class DownloadQueue extends ChangeNotifier {
   final List<DownloadTask> _tasks = <DownloadTask>[];
   final Map<String, CancelToken> _tokens = <String, CancelToken>{};
 
-  /// 已经排过合并的视频任务 id，防止音频/视频两边都触发一次。
+  /// 已经排过合并的任务 id，防止音频/视频两边都触发一次，也防止重试后重复合并。
   final Set<String> _mergeScheduled = <String>{};
 
   /// 已经判定为「不配对」的视频任务，避免入队和开跑时各记一遍日志。
@@ -605,8 +605,11 @@ class DownloadQueue extends ChangeNotifier {
   void _retryTask(DownloadTask task) {
     task.error = null;
     task.speed.value = 0;
-    // 重来一次可能配到上次还没出现的音频轨，结论要重新得出。
+    // 重试是新一轮生命周期：上轮的合并、完成动作去重都要清掉，否则合并
+    // 失败后重试不会再排合并，完成后动作也不会再执行。
     task.mergedAudio = null;
+    _mergeScheduled.remove(task.id);
+    _afterDownloadApplied.remove(task.id);
     _pairRejected.remove(task.id);
     task.setStatus(DownloadStatus.pending);
   }
@@ -614,7 +617,9 @@ class DownloadQueue extends ChangeNotifier {
   void remove(String taskId) {
     final DownloadTask? task = _findById(taskId);
     if (task == null) return;
-    if (task.status == DownloadStatus.running) {
+    // 等待网络时 token 也活着：不取消的话 sleep 到点后会继续下载并写文件，
+    // 只是任务已经从列表里删掉、notifier 也 dispose 了，用户完全看不见。
+    if (task.status.isRunningOrWaiting) {
       _tokens[taskId]?.cancel('user');
     }
     _tasks.remove(task);
@@ -653,7 +658,7 @@ class DownloadQueue extends ChangeNotifier {
         }
       }
 
-      if (task.status == DownloadStatus.running) {
+      if (task.status.isRunningOrWaiting) {
         _tokens[task.id]?.cancel('user');
       }
       _tasks.remove(task);
@@ -749,6 +754,7 @@ class DownloadQueue extends ChangeNotifier {
   /// 任务从列表里消失后清掉配对相关的记账，避免长时间使用后无限增长。
   void _forgetPairState(DownloadTask task) {
     _mergeScheduled.remove(task.id);
+    _afterDownloadApplied.remove(task.id);
     _pairRejected.remove(task.id);
   }
 
@@ -851,7 +857,11 @@ class DownloadQueue extends ChangeNotifier {
       }
     } finally {
       _runningCount--;
-      _tokens.remove(task.id);
+      // 暂停/取消后立刻继续或重试时，新的 _start 可能已经把新 token 放进来了。
+      // 这里只能撤自己那一个，否则会把新任务改成「无法取消」。
+      if (identical(_tokens[task.id], token)) {
+        _tokens.remove(task.id);
+      }
       _safeNotify();
       _afterTaskSettled(task);
       _schedulePersist();
@@ -1301,6 +1311,9 @@ class DownloadQueue extends ChangeNotifier {
   }) {
     final TranscodeQueue? transcoder = _transcoder;
     if (transcoder == null) return;
+    // 和配对合并共用一个去重集合：重试时 _retryTask 会清掉，正常完成后
+    // 不会因为 _afterTaskSettled 再排第二次。
+    if (!_mergeScheduled.add(task.id)) return;
     final File out = File(
       p.join(StoragePaths.temp.path, '${task.id}.dash.merge.mp4'),
     );

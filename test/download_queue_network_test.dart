@@ -217,4 +217,87 @@ void main() {
     // 3 轮 403 等待，文案是「站点拒绝访问」，不是「等待网络」
     expect(reasons, <String?>['站点拒绝访问', '站点拒绝访问', '站点拒绝访问']);
   });
+
+  test('删除等待网络中的任务会取消请求，不再后台继续下载', () async {
+    final Dio dio = Dio(
+      BaseOptions(
+        validateStatus: (int? code) => code != null && code < 400,
+        responseType: ResponseType.bytes,
+      ),
+    );
+    final _FlakyAdapter adapter = _FlakyAdapter(payload, alwaysFail: true);
+    dio.httpClientAdapter = adapter;
+
+    final DownloadQueue queue = DownloadQueue(
+      downloader: FileDownloader(dio: dio),
+      // 短等待：若没取消，300ms 内会多出好几轮请求。
+      networkWaits: const <Duration>[Duration(milliseconds: 80)],
+    );
+    final DownloadTask task = queue.enqueue(
+      MediaItem(
+        id: 'm4',
+        url: 'https://example.com/v4.mp4',
+        type: MediaType.video,
+        firstSeenAt: DateTime.now(),
+        fileName: 'v4.mp4',
+      ),
+    );
+
+    final Stopwatch watch = Stopwatch()..start();
+    while (task.status != DownloadStatus.waitingNetwork &&
+        watch.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(task.status, DownloadStatus.waitingNetwork);
+
+    final int callsBeforeRemove = adapter.calls;
+    queue.remove(task.id);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(queue.tasks, isEmpty);
+    expect(adapter.calls, callsBeforeRemove, reason: '删掉等待网络中的任务后不该再发请求、写文件');
+  });
+
+  test('暂停后立即继续，旧收尾不会删掉新 token', () async {
+    final Dio dio = Dio(
+      BaseOptions(
+        validateStatus: (int? code) => code != null && code < 400,
+        responseType: ResponseType.bytes,
+      ),
+    );
+    dio.httpClientAdapter = _FlakyAdapter(payload, alwaysFail: true);
+    final DownloadQueue queue = DownloadQueue(
+      downloader: FileDownloader(dio: dio),
+      networkWaits: const <Duration>[Duration(milliseconds: 80)],
+    );
+    final DownloadTask task = queue.enqueue(
+      MediaItem(
+        id: 'm5',
+        url: 'https://example.com/v5.mp4',
+        type: MediaType.video,
+        firstSeenAt: DateTime.now(),
+        fileName: 'v5.mp4',
+      ),
+    );
+
+    final Stopwatch watch = Stopwatch()..start();
+    while (task.status != DownloadStatus.waitingNetwork &&
+        watch.elapsed < const Duration(seconds: 10)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(task.status, DownloadStatus.waitingNetwork);
+
+    // 同步完成「暂停 → 继续」：旧 _start 还在收尾，新 _start 已写入新 token。
+    queue.pause(task.id);
+    queue.resume(task.id);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    queue.cancel(task.id);
+    final Stopwatch after = Stopwatch()..start();
+    while (task.status != DownloadStatus.canceled &&
+        after.elapsed < const Duration(seconds: 5)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(task.status, DownloadStatus.canceled);
+  });
 }

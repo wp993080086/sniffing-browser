@@ -135,6 +135,7 @@ void main() {
             .having((DownloadException e) => e.network, 'network', isFalse),
       ),
     );
-    expect(adapter.calls, 3);
+    // 404 换头、等待都不会变好：一套请求头只发一次，直接失败。
+    expect(adapter.calls, 1);
   });
 }

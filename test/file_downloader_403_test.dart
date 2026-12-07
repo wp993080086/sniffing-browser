@@ -136,6 +136,23 @@ void main() {
     expect(adapter.calls, 1);
   });
 
+  test('403 不在同一套请求头里重复请求，只走换头阶梯', () async {
+    final _FixedAdapter adapter = _FixedAdapter(403);
+    final File target = File('${dir.path}/b.mp4');
+
+    await expectLater(
+      _downloader(adapter).download(
+        url: 'https://a.com/b.mp4',
+        target: target,
+        headers: <String, String>{'User-Agent': _browserUa},
+        retries: 2,
+      ),
+      throwsA(isA<DownloadException>()),
+    );
+    // 3 套请求头各 1 次 + _explain403 的诊断请求 1 次。
+    expect(adapter.calls, 4);
+  });
+
   test('fetchBytes 同样走换头阶梯', () async {
     final _UaGateAdapter adapter = _UaGateAdapter();
 

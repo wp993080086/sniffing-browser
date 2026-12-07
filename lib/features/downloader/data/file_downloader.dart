@@ -209,7 +209,7 @@ class FileDownloader {
         // 416：残留的 .part 比资源本身还长（地址换过 / 文件被改过），
         // 不删掉的话每次续传都会被拒，只能从头下。
         if (e.response?.statusCode == 416) await _deleteQuietly(part);
-        if (attempt == retries) break;
+        if (attempt == retries || !_shouldRetry(e)) break;
         // 等待期间用户可能点了取消，别白等一轮再撞上 cancel。
         if (cancelToken?.isCancelled ?? false) break;
         await Future<void>.delayed(_backoff(e, attempt, 400));
@@ -312,7 +312,7 @@ class FileDownloader {
       } on DioException catch (e) {
         lastError = e;
         if (CancelToken.isCancel(e)) rethrow;
-        if (attempt == retries) break;
+        if (attempt == retries || !_shouldRetry(e)) break;
         if (cancelToken?.isCancelled ?? false) break;
         await Future<void>.delayed(_backoff(e, attempt, 300));
       }
@@ -534,7 +534,17 @@ class FileDownloader {
   /// 恢复」的是下载队列，那里有可见状态。这里再拉长只会让「等待网络」晚几秒
   /// 出现在界面上，用户看到的是「点了下载没反应」。
   ///
-  /// 站点类（403 / 404 / 5xx）仍按 [baseMs] 线性递增。
+  /// 站点类（5xx / 408 / 429）仍按 [baseMs] 线性递增。
+  ///
+  /// 403 / 404 不在同一套请求头里重试：403 由外层换头阶梯处理，404 等多久
+  /// 都不会变好。队列层另有 403 的有限轮次等待，自愈路径没有被砍掉。
+  static bool _shouldRetry(DioException error) {
+    final int? code = error.response?.statusCode;
+    if (code == null) return true;
+    if (code >= 400 && code < 500) return code == 408 || code == 429;
+    return true;
+  }
+
   static Duration _backoff(DioException error, int attempt, int baseMs) {
     switch (error.type) {
       case DioExceptionType.connectionTimeout:

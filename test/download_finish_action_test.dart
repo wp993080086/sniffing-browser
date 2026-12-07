@@ -110,6 +110,31 @@ void main() {
       expect(transcoder.jobs.first.sourcePath, task.savedPath);
     });
 
+    test('重试会重新执行完成后动作，不被上轮去重标记挡住', () async {
+      final _FakeEngine engine = _FakeEngine();
+      final TranscodeQueue transcoder = TranscodeQueue(engine: engine);
+      addTearDown(transcoder.dispose);
+
+      final DownloadQueue queue = DownloadQueue(
+        downloader: _FakeDownloader(),
+        transcoder: transcoder,
+        afterDownload: () => AfterDownload.toMp4,
+      );
+      addTearDown(queue.dispose);
+
+      final DownloadTask task = queue.enqueue(
+        item(MediaType.video, 'retry.ts'),
+      );
+      await waitFinished(queue);
+      expect(transcoder.jobs, hasLength(1));
+
+      queue.retry(task.id);
+      await waitFinished(queue);
+
+      expect(task.status, DownloadStatus.completed);
+      expect(transcoder.jobs, hasLength(2), reason: '重试是新一轮，完成后动作应重做');
+    });
+
     test('不适用就跳过，不报错也不排任务', () async {
       final _FakeEngine engine = _FakeEngine();
       final TranscodeQueue transcoder = TranscodeQueue(engine: engine);
