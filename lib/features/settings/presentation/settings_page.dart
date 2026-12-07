@@ -429,7 +429,7 @@ class _SettingRow extends StatelessWidget {
             ?trailing,
             if (trailing == null)
               DesignIcon(
-                'chevron-right',
+                'common/chevron-right',
                 size: 16,
                 color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
               ),
@@ -612,7 +612,7 @@ class _QHelpState extends State<_QHelp> {
         child: Padding(
           padding: const EdgeInsets.all(2),
           child: DesignIcon(
-            'help',
+            'common/help',
             size: 16,
             color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
           ),

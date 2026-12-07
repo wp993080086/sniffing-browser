@@ -116,7 +116,7 @@ class DownloadPage extends ConsumerWidget {
                 height: 36,
                 child: Center(
                   child: DesignIcon(
-                    'more',
+                    'common/more',
                     size: 19,
                     color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
                   ),

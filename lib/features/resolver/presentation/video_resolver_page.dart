@@ -366,7 +366,7 @@ class _VideoResolverPageState extends ConsumerState<VideoResolverPage> {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             DesignIcon(
-              'film',
+              'media/film',
               size: 52,
               color: isDark ? scheme.primary : AppColors.brand5,
             ),
@@ -829,7 +829,7 @@ class _PasteBox extends StatelessWidget {
                             ),
                             child: Center(
                               child: DesignIcon(
-                                'close',
+                                'common/close',
                                 size: 14,
                                 color: isDark
                                     ? scheme.onSurfaceVariant
@@ -866,7 +866,7 @@ class _DesignButton extends StatelessWidget {
   factory _DesignButton.primary(
     String label, {
     VoidCallback? onPressed,
-    String icon = 'zap',
+    String icon = 'settings/zap',
   }) {
     return _DesignButton(
       label,
@@ -879,7 +879,7 @@ class _DesignButton extends StatelessWidget {
   factory _DesignButton.outline(
     String label, {
     VoidCallback? onPressed,
-    String icon = 'download',
+    String icon = 'media/download',
     double height = 40,
     double fontSize = 13,
   }) {

@@ -289,7 +289,7 @@ class _SiteFieldState extends State<_SiteField> {
         spacing: 8,
         children: <Widget>[
           DesignIcon(
-            'search',
+            'common/search',
             size: 18,
             color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
           ),

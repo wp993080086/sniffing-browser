@@ -99,7 +99,7 @@ class _BookmarkTile extends ConsumerWidget {
               style: const FileIconStyle(
                 AppColors.brand1,
                 AppColors.brand5,
-                'globe',
+                'common/globe',
               ),
             ),
             Expanded(
@@ -139,7 +139,7 @@ class _BookmarkTile extends ConsumerWidget {
                 height: 36,
                 child: Center(
                   child: DesignIcon(
-                    'star-fill',
+                    'common/star-fill',
                     size: 19,
                     color: isDark ? scheme.primary : AppColors.brand6,
                   ),

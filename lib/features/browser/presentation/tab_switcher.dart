@@ -277,7 +277,7 @@ class _TabCard extends ConsumerWidget {
                             ),
                             child: Center(
                               child: DesignIcon(
-                                'film',
+                                'media/film',
                                 size: 22,
                                 color: brand,
                               ),
@@ -309,7 +309,7 @@ class _TabCard extends ConsumerWidget {
                       height: 32,
                       child: Center(
                         child: DesignIcon(
-                          'close',
+                          'common/close',
                           size: 18,
                           color: isDark
                               ? scheme.onSurfaceVariant

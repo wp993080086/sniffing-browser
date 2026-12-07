@@ -116,7 +116,7 @@ class _StoragePageState extends ConsumerState<StoragePage> {
                 height: 38,
                 child: Center(
                   child: DesignIcon(
-                    'refresh',
+                    'common/refresh',
                     size: 20,
                     color: _iconColor(context),
                   ),

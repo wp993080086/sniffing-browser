@@ -415,25 +415,25 @@ class _LeadingIcon extends StatelessWidget {
         return _ProgressRing(progress: progress);
       case TranscodeStatus.pending:
         return DesignIcon(
-          'clock',
+          'common/clock',
           size: 52,
           color: isDark ? AppColors.darkWarning : AppColors.warning,
         );
       case TranscodeStatus.completed:
         return DesignIcon(
-          'check-circle',
+          'common/check-circle',
           size: 52,
           color: isDark ? AppColors.darkSuccess : AppColors.success,
         );
       case TranscodeStatus.failed:
         return DesignIcon(
-          'alert',
+          'common/alert',
           size: 52,
           color: isDark ? AppColors.darkError : AppColors.error,
         );
       case TranscodeStatus.canceled:
         return DesignIcon(
-          'clock',
+          'common/clock',
           size: 52,
           color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
         );
@@ -775,7 +775,7 @@ class _Menu extends ConsumerWidget {
           height: 32,
           child: Center(
             child: DesignIcon(
-              'more',
+              'common/more',
               size: 17,
               color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
             ),

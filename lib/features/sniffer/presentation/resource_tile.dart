@@ -296,15 +296,15 @@ class _ResourceThumbState extends ConsumerState<_ResourceThumb> {
 String _iconFor(MediaType type) {
   switch (type) {
     case MediaType.image:
-      return 'image';
+      return 'media/image';
     case MediaType.audio:
-      return 'music';
+      return 'media/music';
     case MediaType.video:
     case MediaType.hls:
-      return 'film';
+      return 'media/film';
     case MediaType.dash:
-      return 'layers';
+      return 'media/layers';
     case MediaType.other:
-      return 'file';
+      return 'media/file';
   }
 }

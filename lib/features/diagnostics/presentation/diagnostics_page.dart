@@ -105,7 +105,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                           )
                         // 导出 = 把日志存到本机，用 download 而不是 upload
                         : DesignIcon(
-                            'download',
+                            'media/download',
                             size: 20,
                             color: _iconColor(context),
                           ),

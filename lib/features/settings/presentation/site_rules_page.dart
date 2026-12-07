@@ -98,7 +98,7 @@ class _SiteRulesPageState extends ConsumerState<SiteRulesPage> {
                 height: 38,
                 child: Center(
                   child: DesignIcon(
-                    'check',
+                    'common/check',
                     size: 20,
                     color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
                   ),
@@ -364,7 +364,7 @@ class _GlassFab extends StatelessWidget {
                 height: 56,
                 child: Center(
                   child: DesignIcon(
-                    'plus',
+                    'common/plus',
                     size: 26,
                     color: isDark ? scheme.primary : AppColors.brand6,
                   ),

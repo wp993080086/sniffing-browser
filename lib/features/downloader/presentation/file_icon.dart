@@ -21,22 +21,22 @@ FileIconStyle fileIconStyleFor(MediaType type) => switch (type) {
   MediaType.video || MediaType.hls || MediaType.dash => const FileIconStyle(
     AppColors.brand1,
     AppColors.brand5,
-    'film',
+    'media/film',
   ),
   MediaType.audio => const FileIconStyle(
     AppColors.accent1,
     Color(0xFF9A16D8),
-    'music',
+    'media/music',
   ),
   MediaType.image => const FileIconStyle(
     AppColors.successBg,
     AppColors.success,
-    'image',
+    'media/image',
   ),
   MediaType.other => const FileIconStyle(
     AppColors.infoBg,
     AppColors.info,
-    'file',
+    'media/file',
   ),
 };
 

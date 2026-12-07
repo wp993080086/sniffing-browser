@@ -440,7 +440,7 @@ class _LibraryTile extends ConsumerWidget {
                 height: 36,
                 child: Center(
                   child: DesignIcon(
-                    'more',
+                    'common/more',
                     size: 19,
                     color: isDark ? scheme.onSurfaceVariant : AppColors.text2,
                   ),
@@ -550,7 +550,7 @@ class _Empty extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           DesignIcon(
-            hasQuery ? 'search' : 'folder',
+            hasQuery ? 'common/search' : 'common/folder',
             size: 52,
             color: isDark ? scheme.primary : AppColors.brand4,
           ),

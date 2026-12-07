@@ -184,7 +184,7 @@ class _HistoryTile extends ConsumerWidget {
               style: const FileIconStyle(
                 AppColors.brand1,
                 AppColors.brand5,
-                'globe',
+                'common/globe',
               ),
             ),
             Expanded(
