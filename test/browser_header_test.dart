@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sniffingbrowser/features/browser/presentation/browser_header.dart';
 
-Future<void> _pumpHeader(WidgetTester tester, Size size) async {
+Future<void> _pumpHeader(
+  WidgetTester tester,
+  Size size, {
+  Brightness brightness = Brightness.light,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
@@ -12,6 +17,7 @@ Future<void> _pumpHeader(WidgetTester tester, Size size) async {
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
+        theme: ThemeData(brightness: brightness),
         home: Scaffold(
           body: Column(
             children: <Widget>[
@@ -73,5 +79,48 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byTooltip('下载队列'), findsOneWidget);
+  });
+
+  testWidgets('深色主题下底部手势条区域跟随页面底色，不留白', (
+    WidgetTester tester,
+  ) async {
+    await _pumpHeader(
+      tester,
+      const Size(390, 844),
+      brightness: Brightness.dark,
+    );
+
+    final AnnotatedRegion<SystemUiOverlayStyle> region = tester.widget(
+      find.descendant(
+        of: find.byType(BrowserHeader),
+        matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+      ),
+    );
+    final SystemUiOverlayStyle style = region.value;
+    final Color surface = Theme.of(
+      tester.element(find.byType(BrowserHeader)),
+    ).colorScheme.surface;
+
+    expect(style.systemNavigationBarColor, surface);
+    expect(style.systemNavigationBarContrastEnforced, isFalse);
+    expect(style.systemNavigationBarIconBrightness, Brightness.light);
+  });
+
+  testWidgets('浅色主题下底部手势条区域为白底深图标', (
+    WidgetTester tester,
+  ) async {
+    await _pumpHeader(tester, const Size(390, 844));
+
+    final AnnotatedRegion<SystemUiOverlayStyle> region = tester.widget(
+      find.descendant(
+        of: find.byType(BrowserHeader),
+        matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+      ),
+    );
+    final SystemUiOverlayStyle style = region.value;
+
+    expect(style.systemNavigationBarColor, Colors.white);
+    expect(style.systemNavigationBarContrastEnforced, isFalse);
+    expect(style.systemNavigationBarIconBrightness, Brightness.dark);
   });
 }
