@@ -89,6 +89,9 @@
 .about-row { display:flex; gap:12px; padding:12px 14px; align-items:flex-start; }
 .about-label { width:56px; flex-shrink:0; font-size:14px; color:var(--text-1); }
 .about-value { flex:1; font-size:12px; line-height:1.5; color:var(--text-3); word-break:break-all; }
+/* 仓库地址是可点超链接：主题色 + 下划线（实现 _AboutRow isLink） */
+.about-value.link { color:var(--brand-6); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+[data-theme="dark"] .about-value.link { color:var(--brand-4); }
 /* 过滤小资源：输入框占满整行，右侧单个 KB/MB 切换钮（实现 _SizeInput） */
 .size-row { display:flex; align-items:center; gap:8px; padding:0 14px 12px 62px; }
 .size-row input { flex:1; min-width:0; height:40px; border:1px solid var(--border-strong); border-radius:10px; padding:0 12px; font-family:inherit; font-size:14px; color:var(--text-1); background:var(--fill-1); }
@@ -242,7 +245,7 @@
 
         <div class="sec-label" style="margin-top:var(--sp-5);">关于</div>
         <div class="group rise">
-          <div class="about-row"><span class="about-label">仓库</span><span class="about-value">https://github.com/wp993080086/sniffing-browser</span></div>
+          <div class="about-row"><span class="about-label">仓库</span><span class="about-value link">https://github.com/wp993080086/sniffing-browser</span></div>
           <div class="about-row"><span class="about-label">版本号</span><span class="about-value">v1.1.0</span></div>
           <div class="about-row"><span class="about-label">作者</span><span class="about-value">鹏多多</span></div>
         </div>

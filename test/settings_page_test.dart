@@ -1,9 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sniffingbrowser/app/providers.dart';
+import 'package:sniffingbrowser/core/constants/app_constants.dart';
 import 'package:sniffingbrowser/core/platform/storage_paths.dart';
+import 'package:sniffingbrowser/core/theme/app_toast.dart';
+import 'package:sniffingbrowser/features/browser/providers/browser_tab.dart';
+import 'package:sniffingbrowser/features/browser/providers/tab_manager.dart';
 import 'package:sniffingbrowser/features/diagnostics/presentation/diagnostics_page.dart';
 import 'package:sniffingbrowser/features/settings/presentation/settings_page.dart';
 
@@ -42,6 +48,76 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DiagnosticsPage), findsOneWidget);
+  });
+
+  testWidgets('仓库地址是超链接，点击复制并在应用内新开页签', (WidgetTester tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (MethodCall call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+
+    // 设置页盖在浏览器上：用 Navigator 栈模拟，点链接后能退回浏览器页。
+    // toast 需要 AppToastHost，和真实应用一致。
+    await tester.pumpWidget(
+      ProviderScope(
+        child: AppToastHost(
+          child: MaterialApp(
+            home: Navigator(
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => const SettingsPage(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 关于卡片在设置页最底部，列表懒加载，先滚到可见再断言。
+    await tester.scrollUntilVisible(
+      find.text(AppConstants.repoUrl),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    final Finder repo = find.text(AppConstants.repoUrl);
+    expect(repo, findsOneWidget);
+    // 超链接样式：带下划线、主题色，与版本号/作者的纯文本区分开。
+    final Text style = tester.widget<Text>(repo);
+    expect(style.style?.decoration, TextDecoration.underline);
+
+    // 点链接会退回浏览器页，设置页随之卸载；先存好 container 再点。
+    final ProviderContainer container = ProviderScope.containerOf(
+      tester.element(find.byType(SettingsPage)),
+    );
+    await tester.tap(repo);
+    await tester.pumpAndSettle();
+
+    expect(copied, AppConstants.repoUrl);
+    final TabManager tabs = container.read(tabManagerProvider);
+    expect(
+      tabs.liveTabs.any(
+        (BrowserTab t) => t.page.currentUrl.contains(
+          'github.com/wp993080086/sniffing-browser',
+        ),
+      ),
+      isTrue,
+    );
+    // toast 的自动关闭定时器走完，否则测试结束时会报 Timer still pending。
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('小资源过滤默认留空不过滤，单位可切 KB', (WidgetTester tester) async {

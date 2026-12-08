@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -286,7 +287,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 }
 
-/// 关于卡片：仓库地址 / 版本号 / 作者。纯展示，不做跳转。
+/// 关于卡片：仓库地址 / 版本号 / 作者。
 /// 三个值都来自 AppConstants，升级版本只改 AppConstants + pubspec。
 class _AboutCard extends StatelessWidget {
   const _AboutCard();
@@ -295,7 +296,11 @@ class _AboutCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GroupCard(
       rows: <Widget>[
-        const _AboutRow(label: '仓库', value: AppConstants.repoUrl),
+        const _AboutRow(
+          label: '仓库',
+          value: AppConstants.repoUrl,
+          isLink: true,
+        ),
         _AboutRow(label: '版本号', value: AppConstants.displayVersion),
         const _AboutRow(label: '作者', value: AppConstants.author),
       ],
@@ -303,18 +308,48 @@ class _AboutCard extends StatelessWidget {
   }
 }
 
-class _AboutRow extends StatelessWidget {
-  const _AboutRow({required this.label, required this.value});
+class _AboutRow extends ConsumerWidget {
+  const _AboutRow({
+    required this.label,
+    required this.value,
+    this.isLink = false,
+  });
 
   final String label;
   final String value;
 
+  /// 仓库地址是可点超链接：点击复制地址并在应用内新开页签打开。
+  /// 版本号、作者仍为纯展示。
+  final bool isLink;
+
+  Future<void> _openLink(BuildContext context, WidgetRef ref) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    showAppToast('仓库地址已复制');
+    // 设置页是盖在浏览器上的二级页，开新页签后退回浏览器才看得到。
+    if (context.mounted) Navigator.of(context).pop();
+    ref.read(tabManagerProvider).createTab(url: value);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color labelColor = isDark ? scheme.onSurface : AppColors.text1;
     final Color valueColor = isDark ? scheme.onSurfaceVariant : AppColors.text3;
+    // 链接用主题色 + 下划线，和稿子里的超链接一致；深浅色都保证可辨识。
+    final Color linkColor = isDark ? scheme.primary : AppColors.brand6;
+
+    final Widget text = Text(
+      value,
+      softWrap: true,
+      style: TextStyle(
+        fontSize: 12,
+        height: 1.5,
+        color: isLink ? linkColor : valueColor,
+        decoration: isLink ? TextDecoration.underline : null,
+        decorationColor: isLink ? linkColor : null,
+      ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -330,11 +365,13 @@ class _AboutRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              softWrap: true,
-              style: TextStyle(fontSize: 12, height: 1.5, color: valueColor),
-            ),
+            child: isLink
+                ? PressableScale(
+                    onTap: () => _openLink(context, ref),
+                    scale: 0.98,
+                    child: text,
+                  )
+                : text,
           ),
         ],
       ),
