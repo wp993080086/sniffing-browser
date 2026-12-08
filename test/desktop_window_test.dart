@@ -107,6 +107,28 @@ void main() {
     expect(calls.any((MethodCall c) => c.method == 'focus'), isTrue);
   });
 
+  test('托盘右键会主动弹出菜单', () async {
+    final TestDefaultBinaryMessengerBinding binding =
+        TestDefaultBinaryMessengerBinding.instance;
+    final List<MethodCall> calls = <MethodCall>[];
+    Future<Object?> handler(MethodCall call) async {
+      calls.add(call);
+      return null;
+    }
+
+    const MethodChannel trayChannel = MethodChannel('tray_manager');
+    binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(trayChannel, handler);
+    addTearDown(() =>
+        binding.defaultBinaryMessenger.setMockMethodCallHandler(trayChannel, null));
+
+    DesktopWindowService.instance.onTrayIconRightMouseDown();
+    await Future<void>.delayed(Duration.zero);
+
+    // Windows 插件右键只发事件，菜单必须由应用层主动弹出。
+    expect(calls.any((MethodCall c) => c.method == 'popUpContextMenu'), isTrue);
+  });
+
   test('初始化会拦截关窗并装配托盘', () async {
     // flutter test 跑在当前宿主（Windows）上，PlatformInfo 会判定为 Windows，
     // initialize 会真正走插件通道。用假 handler 接住，断言调用序列。
@@ -144,6 +166,12 @@ void main() {
         );
     expect(iconCall, isNotNull);
     expect(iconCall!.arguments['iconPath'], contains('tray_icon.ico'));
-    expect(calls.any((MethodCall c) => c.method == 'setContextMenu'), isTrue);
+    final MethodCall? menuCall = calls.cast<MethodCall?>().firstWhere(
+          (MethodCall? c) => c?.method == 'setContextMenu',
+          orElse: () => null,
+        );
+    expect(menuCall, isNotNull);
+    expect(menuCall!.arguments.toString(), contains('显示主界面'));
+    expect(menuCall.arguments.toString(), contains('退出'));
   });
 }

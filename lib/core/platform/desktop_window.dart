@@ -44,7 +44,7 @@ class DesktopWindowService with WindowListener, TrayListener {
       await trayManager.setContextMenu(
         Menu(
           items: <MenuItem>[
-            MenuItem(key: _trayKeyShow, label: '显示窗口'),
+            MenuItem(key: _trayKeyShow, label: '显示主界面'),
             MenuItem.separator(),
             MenuItem(key: _trayKeyQuit, label: '退出'),
           ],
@@ -102,6 +102,13 @@ class DesktopWindowService with WindowListener, TrayListener {
     await windowManager.show();
     await windowManager.focus();
     logInfo('Window', '托盘：恢复窗口');
+  }
+
+  /// Windows 插件右键只派发这个事件，不会自己弹出菜单，必须在这里主动弹。
+  /// 菜单内容由 initialize 里的 setContextMenu 装配（显示主界面 / 退出）。
+  @override
+  void onTrayIconRightMouseDown() {
+    unawaited(trayManager.popUpContextMenu());
   }
 
   /// Windows 的 tray_manager 把左键点击派发成 MouseDown（其它平台是 MouseUp），
