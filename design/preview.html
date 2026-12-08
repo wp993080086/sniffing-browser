@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sniffing Browser · 设计稿总览</title>
+<style>
+:root {
+  --gradient-brand: linear-gradient(to top, #b224ef 0%, #7579ff 100%);
+  --brand-1:#f2f1ff; --brand-6:#5c60ec;
+  --text-1:#1c1e2b; --text-2:rgba(28,30,43,.62); --text-3:rgba(28,30,43,.40); --text-4:rgba(255,255,255,.96);
+  --border:#e6e8f2; --fill-1:#f4f5fb;
+  --font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+  --radius-lg:16px; --radius-xl:20px; --radius-md:12px;
+  --shadow-1:0 1px 4px rgba(31,35,58,.06);
+  --shadow-2:0 4px 14px rgba(31,35,58,.10);
+  --shadow-brand:0 6px 18px rgba(132,101,255,.38);
+  --shadow-inset:inset 0 1px 0 rgba(255,255,255,.25);
+  --dur-fast:150ms;
+  --ease:cubic-bezier(.33,0,.2,1);
+  /* 稿件原尺寸 390×844，整体缩放比例 */
+  --s:.55;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family:var(--font-family); background:var(--fill-1); color:var(--text-1);
+  min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:48px 20px;
+}
+.wrap { width:100%; }
+.hero {
+  max-width:1180px; margin:0 auto;
+  background:var(--gradient-brand); border-radius:var(--radius-xl); padding:28px 36px;
+  color:var(--text-4); box-shadow:var(--shadow-brand), var(--shadow-inset); position:relative; overflow:hidden;
+}
+.hero::after {
+  content:""; position:absolute; right:-60px; top:-80px; width:240px; height:240px; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,255,255,.22), transparent 68%);
+}
+.hero h1 { font-size:22px; font-weight:600; letter-spacing:.5px; }
+.hero p { margin-top:6px; font-size:13px; opacity:.92; }
+.hero a.back {
+  display:inline-block; margin-top:12px; font-size:12px; color:var(--text-4); text-decoration:none;
+  background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28);
+  padding:5px 12px; border-radius:var(--radius-md);
+}
+.hero a.back:hover { background:rgba(255,255,255,.28); }
+.grid {
+  max-width:1180px; margin:26px auto 0;
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:18px;
+}
+@media (max-width:1080px) { .grid { grid-template-columns:repeat(3, 1fr); } }
+@media (max-width:820px)  { .grid { grid-template-columns:repeat(2, 1fr); } }
+.cell { display:flex; flex-direction:column; }
+.shot {
+  position:relative; width:calc(390px * var(--s)); height:calc(844px * var(--s));
+  max-width:100%; margin:0 auto; overflow:hidden;
+  border:1px solid var(--border); border-radius:var(--radius-lg); background:#fff;
+  box-shadow:var(--shadow-1); transition:transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+.cell:hover .shot { transform:translateY(-3px); box-shadow:var(--shadow-2); }
+.shot iframe {
+  width:390px; height:844px; border:0; display:block;
+  transform:scale(var(--s)); transform-origin:top left; pointer-events:none;
+}
+.meta {
+  margin-top:10px; text-align:center; font-size:13px; font-weight:600;
+}
+.meta a { color:var(--text-1); text-decoration:none; }
+.meta a:hover { color:var(--brand-6); text-decoration:underline; }
+.meta span { display:block; font-size:11px; color:var(--text-3); font-weight:400; margin-top:2px; }
+.footer { max-width:1180px; margin:26px auto 0; text-align:center; font-size:11px; color:var(--text-3); line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>设计稿总览</h1>
+    <p>全部移动端稿件缩放平铺（浅色态 · 稿件原尺寸 390×844 · 缩放 55% · 实时渲染）· 点击名称打开原稿</p>
+    <a class="back" href="index.html">← 返回导航</a>
+  </div>
+
+  <div class="grid">
+    <div class="cell"><div class="shot"><iframe src="browser.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="browser.html">首页（起始页）</a><span>browser.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="common-sites.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="common-sites.html">常用网址</a><span>common-sites.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="sniff.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="sniff.html">嗅探资源抽屉</a><span>sniff.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="tabs.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="tabs.html">多页签抽屉</a><span>tabs.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="download-tasks.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="download-tasks.html">下载页</a><span>download-tasks.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="downloads.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="downloads.html">下载库</a><span>downloads.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="transcode.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="transcode.html">转换任务</a><span>transcode.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="parse.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="parse.html">视频解析</a><span>parse.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="settings.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="settings.html">设置</a><span>settings.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="storage.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="storage.html">存储管理</a><span>storage.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="sessions.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="sessions.html">登录态管理</a><span>sessions.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="rules.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="rules.html">站点规则</a><span>rules.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="logs.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="logs.html">运行日志</a><span>logs.html</span></div></div>
+    <div class="cell"><div class="shot"><iframe src="misc.html?embed=1" loading="lazy"></iframe></div><div class="meta"><a href="misc.html">历史记录 / 收藏夹</a><span>misc.html</span></div></div>
+  </div>
+
+  <p class="footer">共 14 页 · 不含深色稿（dark.html）与标准页（standard.html）· 图标统一内联 SVG 线性风格，全局禁止 emoji</p>
+</div>
+</body>
+</html>

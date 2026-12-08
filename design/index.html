@@ -68,7 +68,7 @@ a.tile:active { transform:scale(.97); }
   <defs>
     <symbol id="i-standard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
     <symbol id="i-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
-    <symbol id="i-desktop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="4" height="7" rx="1.5"/><rect x="10" y="4" width="4" height="7" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="10" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></symbol>
   </defs>
 </svg>
 
@@ -79,8 +79,13 @@ a.tile:active { transform:scale(.97); }
     <span class="code">主题渐变：linear-gradient(to top, #b224ef 0%, #7579ff 100%)</span>
   </div>
 
-  <div class="sec-label">设计标准</div>
+  <div class="sec-label">总览 / 设计标准</div>
   <div class="grid">
+    <a class="tile" href="preview.html">
+      <div class="ico"><svg><use href="#i-grid"/></svg></div>
+      <b>全部稿件总览</b>
+      <span>一排 4 个缩放平铺 · 实时渲染 · 点击进原稿</span>
+    </a>
     <a class="tile" href="standard.html">
       <div class="ico"><svg><use href="#i-standard"/></svg></div>
       <b>Design Tokens 设计标准</b>
@@ -164,15 +169,6 @@ a.tile:active { transform:scale(.97); }
       <div class="ico"><svg><use href="#i-mobile"/></svg></div>
       <b>历史记录 / 收藏夹</b>
       <span>空态与有值列表</span>
-    </a>
-  </div>
-
-  <div class="sec-label">桌面端（Windows 基线）</div>
-  <div class="grid">
-    <a class="tile" href="desktop.html">
-      <div class="ico"><svg><use href="#i-desktop"/></svg></div>
-      <b>桌面端设计稿</b>
-      <span>宽屏嗅探侧栏 · 关窗确认 · 系统托盘</span>
     </a>
   </div>
 

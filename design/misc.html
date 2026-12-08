@@ -6,26 +6,27 @@
 <title>移动端 · 历史记录 / 收藏夹</title>
 <link rel="stylesheet" href="base.css">
 <style>
-/* 页面专属：历史记录 + 收藏夹（结构对照 历史记录.jpg / 收藏夹.jpg，均为空态） */
-/* 有值列表样式（合理推断） */
-.entry-list { padding:var(--sp-2) var(--sp-4) 90px; }
+/* 页面专属：历史记录 + 收藏夹（空态）+ 有值列表（任务卡样式，与 App 实现一致） */
+/* 卡片条目：AppCard 规格（白底 / 1px border / radius-lg / shadow-1 / 内边距 16），卡间距 12 */
+.entry-list { padding:6px 16px 90px; }
 .entry {
-  display:flex; align-items:center; gap:12px; padding:14px 0; position:relative; cursor:pointer;
-  transition:transform var(--dur-fast) var(--ease);
+  display:flex; align-items:center; gap:12px; padding:16px; position:relative; cursor:pointer;
+  background:#fff; border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-1);
+  transition:transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
-.entry:active { transform:scale(.985); }
-.entry + .entry::before { content:""; position:absolute; top:0; left:46px; right:0; height:1px; background:var(--border); }
-.e-icon { width:34px; height:34px; border-radius:var(--radius-sm); flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--fill-2); color:var(--text-2); }
-.e-icon svg { width:16px; height:16px; }
+.entry:active { transform:scale(.98); }
+.entry + .entry { margin-top:12px; }
+.e-icon { width:44px; height:44px; border-radius:var(--radius-md); flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--brand-1); color:var(--brand-5); border:1px solid rgba(92,96,236,.22); }
+.e-icon svg { width:21px; height:21px; }
 .e-main { flex:1; min-width:0; }
-.e-title { font-size:13px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.e-meta { font-size:10px; color:var(--text-3); margin-top:2px; }
-.e-star { width:34px; height:34px; border:none; background:transparent; color:var(--text-3); cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:50%; transition:transform var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-.e-star svg { width:17px; height:17px; }
+.e-title { font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.e-meta { font-size:11px; color:var(--text-3); margin-top:10px; }
+.e-star { width:36px; height:36px; border:none; background:var(--fill-2); color:var(--brand-6); cursor:pointer; display:flex; align-items:center; justify-content:center; border-radius:var(--radius-md); flex-shrink:0; transition:transform var(--dur-fast) var(--ease); }
+.e-star svg { width:19px; height:19px; }
 .e-star:active { transform:scale(.85); }
-.e-star.on { color:var(--brand-6); }
 .date-label { font-size:11px; color:var(--text-3); font-weight:600; padding:8px 2px 4px; }
 </style>
+  <script src="embed.js"></script>
 </head>
 <body>
 
@@ -40,12 +41,11 @@
   <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
 </defs></svg>
 
-<div class="page-title">移动端设计稿 · <b>历史记录 / 收藏夹</b> · 布局对照「历史记录.jpg / 收藏夹.jpg」</div>
+<div class="page-title"><b>历史记录 / 收藏夹</b></div>
 
 <div class="frames">
   <!-- 历史记录：空态 + 有值 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>历史记录 · 空态</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -69,7 +69,6 @@
   </div>
 
   <div>
-    <div class="frame-label"><span class="dot"></span>历史记录 · 有值</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -114,7 +113,6 @@
 
   <!-- 收藏夹：空态 + 有值 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>收藏夹 · 空态</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -138,7 +136,6 @@
   </div>
 
   <div>
-    <div class="frame-label"><span class="dot"></span>收藏夹 · 有值</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -158,7 +155,7 @@
               <div class="e-title">剧集列表 - 第一季</div>
               <div class="e-meta">m.example.com/season/1</div>
             </div>
-            <button class="e-star on" aria-label="取消收藏"><svg><use href="#i-star-fill"/></svg></button>
+            <button class="e-star" aria-label="取消收藏"><svg><use href="#i-star-fill"/></svg></button>
           </div>
           <div class="entry rise">
             <div class="e-icon"><svg><use href="#i-globe"/></svg></div>
@@ -166,7 +163,7 @@
               <div class="e-title">下载帮助 - 分片失败怎么办</div>
               <div class="e-meta">docs.example.com/help</div>
             </div>
-            <button class="e-star on" aria-label="取消收藏"><svg><use href="#i-star-fill"/></svg></button>
+            <button class="e-star" aria-label="取消收藏"><svg><use href="#i-star-fill"/></svg></button>
           </div>
         </div>
       </div>

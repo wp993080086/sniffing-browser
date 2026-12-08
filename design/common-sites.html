@@ -23,9 +23,12 @@
   position:absolute; right:2px; top:0; bottom:0; z-index:5;
   display:flex; flex-direction:column; justify-content:center; gap:6px;
 }
-.anchors img { width:18px; height:18px; cursor:pointer; }
+/* 与实现 _GroupAnchor 一致：36×34 点击区，中间 18px 图标 */
+.anchor { width:36px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.anchor img { width:18px; height:18px; }
 .more { font-size:11px; color:var(--text-3); padding:2px 4px 10px; }
 </style>
+  <script src="embed.js"></script>
 </head>
 <body>
 
@@ -38,11 +41,10 @@
   <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
 </defs></svg>
 
-<div class="page-title">移动端设计稿 · <b>常用网址</b> · 分组清单 + 右侧锚点</div>
+<div class="page-title"><b>常用网址</b></div>
 
 <div class="frames">
   <div>
-    <div class="frame-label"><span class="dot"></span>清单页 · 分组标题 + 海外标记 + 锚点</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -103,17 +105,17 @@
       </div>
 
       <div class="anchors">
-        <img src="../assets/icons/sites/anchor-search.svg" alt="搜索">
-        <img src="../assets/icons/sites/anchor-news.svg" alt="资讯">
-        <img src="../assets/icons/sites/anchor-mail.svg" alt="邮箱">
-        <img src="../assets/icons/sites/anchor-shopping.svg" alt="购物">
-        <img src="../assets/icons/sites/anchor-community.svg" alt="社区平台">
-        <img src="../assets/icons/sites/anchor-knowledge.svg" alt="知识">
-        <img src="../assets/icons/sites/anchor-dev.svg" alt="开发">
-        <img src="../assets/icons/sites/anchor-wallpaper.svg" alt="壁纸">
-        <img src="../assets/icons/sites/anchor-video.svg" alt="影音">
-        <img src="../assets/icons/sites/anchor-cloud.svg" alt="云盘">
-        <img src="../assets/icons/sites/anchor-misc.svg" alt="杂物">
+        <div class="anchor"><img src="../assets/icons/sites/anchor-search.svg" alt="搜索"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-news.svg" alt="资讯"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-mail.svg" alt="邮箱"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-shopping.svg" alt="购物"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-community.svg" alt="社区平台"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-knowledge.svg" alt="知识"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-dev.svg" alt="开发"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-wallpaper.svg" alt="壁纸"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-video.svg" alt="影音"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-cloud.svg" alt="云盘"></div>
+        <div class="anchor"><img src="../assets/icons/sites/anchor-misc.svg" alt="杂物"></div>
       </div>
 
       <div class="home-indicator"></div>

@@ -9,6 +9,7 @@ import '../../../core/theme/confirm_dialog.dart';
 import '../../../core/theme/popup_menu.dart';
 import '../../../core/theme/pressable.dart';
 import '../../browser/presentation/design_icon.dart';
+import '../../browser/presentation/empty_hint.dart';
 import '../../transcoder/presentation/transcode_page.dart';
 import '../data/download_queue.dart';
 import '../domain/download_status.dart';
@@ -127,7 +128,11 @@ class DownloadPage extends ConsumerWidget {
         ],
       ),
       body: tasks.isEmpty
-          ? const _Empty()
+          ? const EmptyHint(
+              iconName: 'media/download',
+              title: '还没有下载任务',
+              hint: '下载完成的任务会出现在这里',
+            )
           // 稿子 .dl-list：padding 6px 16px，卡片间距 12（.dl-card
           // margin-top），首卡不叠加 margin。
           : ListView.separated(
@@ -160,27 +165,5 @@ class DownloadPage extends ConsumerWidget {
     if (!confirmed) return;
     final int deleted = await queue.clearWhere(match);
     showAppToast('已清空 $count 项${deleted > 0 ? "（文件 $deleted 个）" : ""}');
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty();
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(Icons.download_outlined, size: 40, color: scheme.outline),
-          const SizedBox(height: 12),
-          Text(
-            '还没有下载任务',
-            style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
-          ),
-        ],
-      ),
-    );
   }
 }

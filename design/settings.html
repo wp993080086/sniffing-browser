@@ -81,12 +81,23 @@
 .dlg-item:active { background:var(--fill-2); }
 .dlg-item + .dlg-item::before { content:""; position:absolute; top:0; left:6px; right:6px; height:1px; background:var(--border); }
 .dlg-item svg { width:18px; height:18px; color:var(--brand-6); margin-left:auto; flex-shrink:0; }
-/* 过滤小资源：输入框 + MB/KB 单位按钮（v1.1.0） */
+/* 选中项：文字加粗品牌色（实现 _DialogItem 用行尾 check 表达当前项） */
+.dlg-item.on { font-weight:600; color:var(--brand-6); }
+/* 环境变量代理提示（实现 _Hint，读到 env 代理才显示） */
+.proxy-hint { font-size:11px; line-height:1.5; color:var(--text-3); margin-top:6px; }
+/* 关于卡：label 左 / value 右（实现 _AboutRow） */
+.about-row { display:flex; gap:12px; padding:12px 14px; align-items:flex-start; }
+.about-label { width:56px; flex-shrink:0; font-size:14px; color:var(--text-1); }
+.about-value { flex:1; font-size:12px; line-height:1.5; color:var(--text-3); word-break:break-all; }
+/* 过滤小资源：输入框占满整行，右侧单个 KB/MB 切换钮（实现 _SizeInput） */
 .size-row { display:flex; align-items:center; gap:8px; padding:0 14px 12px 62px; }
-.size-row input { width:92px; height:32px; border:1px solid var(--border-strong); border-radius:8px; padding:0 10px; font-family:inherit; font-size:12px; color:var(--text-1); }
-.size-row .unit { padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:var(--white); font-size:11px; color:var(--brand-6); cursor:pointer; }
-.size-row .unit.on { background:var(--brand-1); border-color:var(--brand-3); }
+.size-row input { flex:1; min-width:0; height:40px; border:1px solid var(--border-strong); border-radius:10px; padding:0 12px; font-family:inherit; font-size:14px; color:var(--text-1); background:var(--fill-1); }
+.size-row input:focus { border-color:var(--brand-5); outline:none; }
+.size-row input::placeholder { color:var(--text-3); font-size:13px; }
+.size-row .unit { height:40px; padding:0 12px; border:1px solid var(--border); border-radius:10px; background:var(--brand-2); font-family:inherit; font-size:12px; font-weight:600; color:var(--brand-6); cursor:pointer; flex-shrink:0; transition:transform var(--dur-fast) var(--ease); }
+.size-row .unit:active { transform:scale(.9); }
 </style>
+  <script src="embed.js"></script>
 </head>
 <body>
 
@@ -109,12 +120,11 @@
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol>
 </defs></svg>
 
-<div class="page-title">移动端设计稿 · <b>设置</b> · 布局对照「设置.jpg / 设置-下载完成后的选项弹窗.jpg」</div>
+<div class="page-title"><b>设置</b></div>
 
 <div class="frames">
   <!-- 纯设置页 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>设置页</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -194,7 +204,7 @@
               <div class="row-desc">留空或填 0 表示不过滤，改完对新捕获的资源生效</div>
             </div>
           </div>
-          <div class="size-row"><input value="0" placeholder="0"><button class="unit on">MB</button><button class="unit">KB</button></div>
+          <div class="size-row"><input placeholder="留空或 0 不过滤"><button class="unit">MB</button></div>
         </div>
 
         <div class="sec-label" style="margin-top:var(--sp-5);">存储</div>
@@ -215,6 +225,7 @@
             <textarea rows="2" placeholder="HTTP 代理，留空表示直连。支持 http 与 socks5，例如 'socks5://127.0.0.1:1080'" spellcheck="false"></textarea>
             <button class="save">保存</button>
           </div>
+          <div class="proxy-hint">环境变量里读到 http://127.0.0.1:7890，留空时用它。</div>
         </div>
 
         <div class="sec-label" style="margin-top:var(--sp-5);">排查</div>
@@ -231,9 +242,9 @@
 
         <div class="sec-label" style="margin-top:var(--sp-5);">关于</div>
         <div class="group rise">
-          <div class="row"><div class="row-main"><div class="row-title">仓库</div><div class="row-desc">https://github.com/wp993080086/sniffing-browser</div></div></div>
-          <div class="row"><div class="row-main"><div class="row-title">版本号</div><div class="row-desc">v1.1.0</div></div></div>
-          <div class="row"><div class="row-main"><div class="row-title">作者</div><div class="row-desc">鹏多多</div></div></div>
+          <div class="about-row"><span class="about-label">仓库</span><span class="about-value">https://github.com/wp993080086/sniffing-browser</span></div>
+          <div class="about-row"><span class="about-label">版本号</span><span class="about-value">v1.1.0</span></div>
+          <div class="about-row"><span class="about-label">作者</span><span class="about-value">鹏多多</span></div>
         </div>
       </div>
       <div class="home-indicator"></div>
@@ -242,7 +253,6 @@
 
   <!-- 「下载完成后」弹窗展开态 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>「下载完成后」弹窗</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -254,25 +264,26 @@
           <h1>设置</h1>
         </div>
       </div>
-      <div class="page-body pad" style="padding-bottom:40px; filter:none;">
+      <div class="page-body pad" style="padding-bottom:40px;">
         <div class="sec-label">下载</div>
         <div class="group">
-          <div class="row" style="background:var(--brand-1);">
+          <div class="row">
             <div class="ri purple"><svg><use href="#i-download"/></svg></div>
             <div class="row-main">
-              <div class="row-title" style="color:var(--brand-6);">下载完成后</div>
+              <div class="row-title">下载完成后</div>
               <div class="row-desc">不做任何操作</div>
             </div>
-            <div class="row-value"><svg style="color:var(--brand-6);"><use href="#i-chev-right"/></svg></div>
+            <div class="row-value"><svg><use href="#i-chev-right"/></svg></div>
           </div>
         </div>
       </div>
 
-      <!-- 弹窗 -->
+      <!-- 弹窗（实现 _AfterDownloadDialog：选中项行尾 check + 文字加粗品牌色；
+           桌面端不列「导出」选项，此处为移动端语境） -->
       <div class="dlg-mask">
         <div class="dialog">
           <h3>下载完成后</h3>
-          <div class="dlg-item">不做任何操作<svg><use href="#i-check"/></svg></div>
+          <div class="dlg-item on">不做任何操作<svg><use href="#i-check"/></svg></div>
           <div class="dlg-item">导出到系统媒体库</div>
           <div class="dlg-item">转为 MP4</div>
           <div class="dlg-item">提取为 MP3</div>
@@ -282,9 +293,48 @@
       <div class="home-indicator"></div>
     </div>
   </div>
+  <!-- 搜索引擎弹窗（实现 _SearchEngineDialog：百度 / 搜狗 / 360 / 必应） -->
+  <div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+      <div class="appbar">
+        <div class="appbar-row">
+          <button class="icon-btn" aria-label="返回"><svg><use href="#i-chev-left"/></svg></button>
+          <h1>设置</h1>
+        </div>
+      </div>
+      <div class="page-body pad" style="padding-bottom:40px;">
+        <div class="sec-label">浏览器</div>
+        <div class="group">
+          <div class="row">
+            <div class="ri blue"><svg><use href="#i-search"/></svg></div>
+            <div class="row-main">
+              <div class="row-title">搜索引擎</div>
+              <div class="row-desc">百度</div>
+            </div>
+            <div class="row-value"><svg><use href="#i-chev-right"/></svg></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dlg-mask">
+        <div class="dialog">
+          <h3>搜索引擎</h3>
+          <div class="dlg-item on">百度<svg><use href="#i-check"/></svg></div>
+          <div class="dlg-item">搜狗</div>
+          <div class="dlg-item">360</div>
+          <div class="dlg-item">必应</div>
+          <button class="btn btn-outline dlg-cancel">关闭</button>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
   <!-- 问号 Tooltip 展示态 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>问号 Tooltip</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -364,7 +414,7 @@
               <div class="row-desc">留空或填 0 表示不过滤，改完对新捕获的资源生效</div>
             </div>
           </div>
-          <div class="size-row"><input value="0" placeholder="0"><button class="unit on">MB</button><button class="unit">KB</button></div>
+          <div class="size-row"><input placeholder="留空或 0 不过滤"><button class="unit">MB</button></div>
         </div>
       </div>
       <div class="home-indicator"></div>

@@ -5,7 +5,7 @@ import '../../browser/presentation/design_icon.dart';
 
 /// 列表为空时的占位。历史和收藏共用，免得两页各写一份还写出不同间距。
 ///
-/// 稿子 `.empty`：52 大图标（brand-4）+ 标题 15/600 + 描述 12 text-3。
+/// 稿子 `.empty`：52 大图标（brand-6）+ 标题 15/600 + 描述 12 text-3。
 class EmptyHint extends StatelessWidget {
   const EmptyHint({
     super.key,
@@ -30,7 +30,7 @@ class EmptyHint extends StatelessWidget {
           DesignIcon(
             iconName,
             size: 52,
-            color: isDark ? scheme.primary : AppColors.brand4,
+            color: isDark ? scheme.primary : AppColors.brand6,
           ),
           const SizedBox(height: 16),
           Text(
