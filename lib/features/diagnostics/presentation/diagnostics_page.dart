@@ -143,12 +143,17 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
         animation: AppLog.instance,
         builder: (BuildContext context, Widget? _) {
           final List<LogEntry> shown = _filtered();
-          return Column(
-            children: <Widget>[
-              _SearchField(controller: _search),
-              _ChannelCard(shown: shown.length),
+          // 诊断卡与日志列表放在同一个滚动流里。旧的 Column + Expanded
+          // 结构是「卡片固定、列表独立滚」，卡片展开会占掉近半屏，日志从
+          // 卡片边缘消失时像是钻到了卡片下层。改成一条滚动流后，展开卡片
+          // 只是把日志往下推，两者物理上不可能重叠。
+          return CustomScrollView(
+            slivers: <Widget>[
+              SliverToBoxAdapter(child: _SearchField(controller: _search)),
+              SliverToBoxAdapter(child: _ChannelCard(shown: shown.length)),
               if (shown.isEmpty)
-                Expanded(
+                SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Center(
                     child: Text(
                       _search.text.trim().isEmpty && _level == _LevelFilter.all
@@ -162,7 +167,22 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                   ),
                 )
               else
-                Expanded(child: _LogList(entries: shown)),
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (BuildContext context, int index) {
+                      final LogEntry entry = shown[index];
+                      return _LogRow(
+                        entry: entry,
+                        showDate: index == shown.length - 1 ||
+                            !_sameDay(entry.time, shown[index + 1].time),
+
+                      );
+                    },
+                    childCount: shown.length,
+                  ),
+                ),
+              // 稿子 .log-list 底部 90px 留白，避开手势条。
+              const SliverToBoxAdapter(child: SizedBox(height: 90)),
             ],
           );
         },
@@ -538,48 +558,63 @@ class _ChannelCardState extends State<_ChannelCard> {
                   color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
                 ),
               ),
-              if (_expanded) ...<Widget>[
-                const SizedBox(height: 10),
-                _verdictCard(counters, channel == 'CDP'),
-                const SizedBox(height: 12),
-                ..._diagSteps(counters, channel == 'CDP'),
-                const SizedBox(height: 12),
-                Text(
-                  '以下为原始计数（供反馈排查用）',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                if (entries.isEmpty)
-                  Text(
-                    '暂无计数。打开一个网页后回到这里看。',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: entries.map((MapEntry<String, int> e) {
-                      final bool zero = e.value == 0;
-                      return Chip(
-                        visualDensity: VisualDensity.compact,
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        label: Text(
-                          '${e.key}  ${e.value}',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: zero ? scheme.onSurfaceVariant : null,
-                          ),
+              // 展开内容平滑改变高度。诊断卡与日志在同一 CustomScrollView
+              // 里，展开只是把日志往下推，不需要限高，也不会盖住日志。
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (_expanded) ...<Widget>[
+                      const SizedBox(height: 10),
+                      _verdictCard(counters, channel == 'CDP'),
+                      const SizedBox(height: 12),
+                      ..._diagSteps(counters, channel == 'CDP'),
+                      const SizedBox(height: 12),
+                      Text(
+                        '以下为原始计数（供反馈排查用）',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: scheme.onSurfaceVariant,
                         ),
-                      );
-                    }).toList(),
-                  ),
-              ],
+                      ),
+                      const SizedBox(height: 6),
+                      if (entries.isEmpty)
+                        Text(
+                          '暂无计数。打开一个网页后回到这里看。',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: entries.map((MapEntry<String, int> e) {
+                            final bool zero = e.value == 0;
+                            return Chip(
+                              visualDensity: VisualDensity.compact,
+                              materialTapTargetSize:
+                                  MaterialTapTargetSize.shrinkWrap,
+                              label: Text(
+                                '${e.key}  ${e.value}',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color:
+                                      zero ? scheme.onSurfaceVariant : null,
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -702,34 +737,6 @@ class _ChannelCardState extends State<_ChannelCard> {
   }
 }
 
-class _LogList extends StatelessWidget {
-  const _LogList({required this.entries});
-
-  final List<LogEntry> entries;
-
-  @override
-  Widget build(BuildContext context) {
-    // 稿子 .log-list：padding 12 16 90（底部留手势条空间）
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
-      itemCount: entries.length,
-      itemBuilder: (BuildContext context, int index) {
-        final LogEntry entry = entries[index];
-        return _LogRow(
-          entry: entry,
-          // 列表是倒序的，跨天的分隔要看「下一条」也就是 index+1。
-          showDate:
-              index == entries.length - 1 ||
-              !_sameDay(entry.time, entries[index + 1].time),
-        );
-      },
-    );
-  }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-}
-
 class _LogRow extends StatelessWidget {
   const _LogRow({required this.entry, required this.showDate});
 
@@ -737,6 +744,7 @@ class _LogRow extends StatelessWidget {
 
   /// 与相邻一条不在同一天时，把日期写在时间前面。
   final bool showDate;
+
 
   Color _timeColor(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
@@ -778,8 +786,9 @@ class _LogRow extends StatelessWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     // 稿子 .log-line：mono 11px 行高 1.65，纵向行距 3
+    // 之前左右 16px 由 ListView 的 padding 提供，改 SliverList 后自己带。
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -837,3 +846,7 @@ class _LogRow extends StatelessWidget {
     );
   }
 }
+
+/// 两条日志是否同一天，决定是否显示日期分隔。
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;

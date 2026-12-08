@@ -24,8 +24,10 @@ void main() {
   });
 
   tearDown(() async {
-    // 不 reset 的话，日志的 flush 定时器会让 testWidgets 报「Timer still pending」。
+    // 不 reset 的话，日志的 flush 定时器会让 testWidgets 报「Timer still pending」，
+    // 计数也会串到下一个测试。
     AppLog.instance.resetForTesting();
+    AppLog.instance.resetCounters();
     try {
       if (await root.exists()) await root.delete(recursive: true);
     } catch (_) {
@@ -61,6 +63,90 @@ void main() {
       findsOneWidget,
       reason: '没有任何计数时给出可操作的结论',
     );
+  });
+
+  testWidgets('诊断卡与日志在同一滚动流，日志排在卡片下方不重叠',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await pumpPage(tester);
+    await tester.pumpAndSettle();
+
+    // 诊断卡和第一条日志都是 CustomScrollView 的 sliver，几何上依次排列。
+    final Rect card = tester.getRect(find.byType(AnimatedSize));
+    final Rect firstLog = tester.getRect(findLog('捕获到 m3u8 资源'));
+    expect(firstLog.top, greaterThanOrEqualTo(card.bottom));
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    // 不再有独立 ListView，日志不会滑到卡片下层。
+    expect(find.byType(ListView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('桌面窗口尺寸下诊断卡与日志仍是同一滚动流，不重叠不溢出',
+      (WidgetTester tester) async {
+    // Windows 默认窗口约 1280x720，比手机宽得多。布局是纯 Flutter 组件、
+    // 没有平台分支，这里用桌面尺寸跑同一条几何断言，确认宽屏下也不退化成
+    // 「卡片固定 + 列表独立滚」的双层结构。
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await pumpPage(tester);
+    await tester.pumpAndSettle();
+
+    final Rect card = tester.getRect(find.byType(AnimatedSize));
+    final Rect firstLog = tester.getRect(findLog('捕获到 m3u8 资源'));
+    expect(firstLog.top, greaterThanOrEqualTo(card.bottom));
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    expect(find.byType(ListView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('收起诊断卡后第一条日志上移，展开时下推',
+      (WidgetTester tester) async {
+    await pumpPage(tester);
+    final double expandedTop =
+        tester.getTopLeft(findLog('捕获到 m3u8 资源')).dy;
+
+    await tester.tap(find.textContaining('嗅探通道'));
+    await tester.pumpAndSettle();
+    final double collapsedTop =
+        tester.getTopLeft(findLog('捕获到 m3u8 资源')).dy;
+
+    expect(collapsedTop, lessThan(expandedTop));
+  });
+
+  testWidgets('计数填满时展开诊断卡仍不溢出，日志可滚到',
+      (WidgetTester tester) async {
+    // 真机上打开过网页后计数点很多，展开内容能到 700px 以上。
+    for (int i = 0; i < 12; i++) {
+      AppLog.instance.bump('webview.loadStart', delta: 1000 + i);
+      AppLog.instance.bump('sniffer.captured', delta: 1000 + i);
+      AppLog.instance.bump('probe.counter.$i', delta: 100 + i);
+    }
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await pumpPage(tester);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // 往下滚能滚到日志行，说明日志没被诊断卡盖住。
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(findLog('403 站点拒绝'), findsOneWidget);
   });
 
   testWidgets('关键字搜索按 tag 与正文匹配', (WidgetTester tester) async {
