@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>移动端 · 首页（起始页 + 引擎切换）</title>
+<title>移动端 · 首页（起始页）</title>
 <link rel="stylesheet" href="base.css">
 <style>
-/* 页面专属：双行工具栏（结构对照 首页和左上角引擎切换.jpg） */
+/* 页面专属：双行工具栏（v1.1.0 起搜索引擎移到设置页，首页 toolbar 不再有引擎下拉） */
 /* 首页顶部纯白：状态栏与工具栏同为白色，无渐变"肩膀" */
 .toolbar { background:var(--white); border-bottom:1px solid var(--border); flex-shrink:0; padding:var(--sp-1) var(--sp-4) var(--sp-2); z-index:3; position:relative; }
 .tb-row { display:flex; align-items:center; gap:var(--sp-1); }
@@ -29,28 +29,6 @@
 .url-pill input { flex:1; border:none; outline:none; background:transparent; font-family:inherit; font-size:13px; color:var(--text-1); min-width:0; }
 .url-pill input::placeholder { color:var(--text-3); }
 .tb-dl { display:flex; align-items:center; gap:4px; }
-/* 引擎选择 + 下拉 */
-.engine-wrap { position:relative; }
-.engine-chip {
-  height:36px; padding:0 12px; border:1px solid var(--border-strong); border-radius:var(--radius-full);
-  background:var(--white); color:var(--text-1); cursor:pointer; font-family:inherit; font-size:12px; font-weight:500;
-  display:flex; align-items:center; gap:6px;
-  transition:transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
-}
-.engine-chip svg { width:14px; height:14px; color:var(--brand-6); }
-.engine-chip:active { transform:scale(.95); background:var(--brand-1); }
-.engine-menu {
-  position:absolute; top:40px; left:0; width:150px; background:var(--white);
-  border-radius:var(--radius-md); border:1px solid var(--border); box-shadow:var(--shadow-3);
-  padding:6px; z-index:9; animation:rise var(--dur-base) var(--ease) backwards;
-}
-.engine-item {
-  display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:var(--radius-sm);
-  font-size:13px; cursor:pointer; transition:background var(--dur-fast) var(--ease);
-}
-.engine-item:active { background:var(--fill-2); }
-.engine-item.on { color:var(--brand-6); font-weight:600; background:var(--brand-1); }
-.engine-item svg { width:15px; height:15px; margin-left:auto; color:var(--brand-6); }
 /* 中央起始页主体（底部多留 40px：纯居中会被工具栏压得视觉偏下） */
 .start { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 36px 40px; }
 .logo {
@@ -76,7 +54,11 @@
 .q-item:active { transform:scale(.9); }
 .q-item svg { width:22px; height:22px; color:var(--brand-6); }
 .q-item span { font-size:11px; color:var(--text-2); }
-.engine-note { margin-top:20px; font-size:11px; color:var(--text-3); }
+/* 免责声明固定在底部 SafeArea 上方，不参与主体居中 */
+.disclaimer {
+  position:absolute; left:28px; right:28px; bottom:10px; text-align:center;
+  font-size:10px; line-height:1.4; color:var(--text-3); z-index:4;
+}
 </style>
 </head>
 <body>
@@ -98,6 +80,7 @@
   <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M3.5 12h17"/></symbol>
   <symbol id="i-radar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5A3.5 3.5 0 1 0 15.5 12"/><path d="M12 3.5A8.5 8.5 0 1 0 20.5 12"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-quick-links" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/><path d="M10 17.5V6l10.5-2v11.5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 15.5l-4.5-4.5L7 20.5"/></symbol>
@@ -134,12 +117,12 @@
   <symbol id="i-log" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></symbol>
 </defs></svg>
 
-<div class="page-title">移动端设计稿 · <b>首页（起始页）</b> · 布局对照「首页和左上角引擎切换.jpg」</div>
+<div class="page-title">移动端设计稿 · <b>首页（起始页）</b> · v1.1.0 起搜索引擎移到设置页</div>
 
 <div class="frames">
   <!-- 状态 1：起始页 -->
   <div>
-    <div class="frame-label"><span class="dot"></span>起始页 · 引擎下拉展开</div>
+    <div class="frame-label"><span class="dot"></span>起始页 · 四个快捷入口</div>
     <div class="phone">
       <div class="statusbar">
         <span>9:41</span>
@@ -159,16 +142,9 @@
           <button class="tb-btn" aria-label="刷新"><svg><use href="#i-refresh"/></svg></button>
         </div>
         <div class="tb-row" style="margin-top:var(--sp-1);">
-          <!-- 引擎切换（下拉展开态） -->
-          <div class="engine-wrap">
-            <button class="engine-chip"><svg><use href="#i-search"/></svg>百度<svg><use href="#i-chev-down"/></svg></button>
-            <div class="engine-menu">
-              <div class="engine-item on">百度<svg><use href="#i-check"/></svg></div>
-              <div class="engine-item">Bing</div>
-            </div>
-          </div>
+          <!-- 盾牌现在是脚本跳转隔离开关，不再是隐私保护；位置与实现一致：第二行最左 -->
+          <button class="tb-btn hl" aria-label="脚本跳转在后台页签打开（点击关闭）"><svg><use href="#i-shield-fill"/></svg></button>
           <div style="flex:1"></div>
-          <button class="tb-btn hl" aria-label="隐私保护（已开启）"><svg><use href="#i-shield-fill"/></svg></button>
           <button class="tb-btn" aria-label="页签"><svg><use href="#i-tabs"/></svg></button>
           <button class="tb-btn tb-dl" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           <button class="tb-btn" aria-label="设置"><svg><use href="#i-settings"/></svg></button>
@@ -185,10 +161,11 @@
         <div class="quick">
           <button class="q-item"><svg><use href="#i-history"/></svg><span>历史记录</span></button>
           <button class="q-item"><svg><use href="#i-star"/></svg><span>收藏夹</span></button>
+          <button class="q-item"><svg><use href="#i-quick-links"/></svg><span>常用网址</span></button>
           <button class="q-item"><svg><use href="#i-film"/></svg><span>视频解析</span></button>
         </div>
-        <p class="engine-note">当前搜索引擎：百度 · 可在上方工具栏切换</p>
       </div>
+      <p class="disclaimer">免责声明：使用本软件产生的一切行为与后果均由使用者自行承担，与作者无关；请遵守法律法规，勿用于侵权或非法用途。</p>
 
       <!-- 嗅探悬浮按钮（毛玻璃 + 雷达图标） -->
       <button class="fab" aria-label="嗅探"><svg><use href="#i-radar"/></svg></button>

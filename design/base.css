@@ -47,6 +47,31 @@
   --ease:cubic-bezier(.33,0,.2,1); --ease-spring:cubic-bezier(.34,1.32,.5,1);
 }
 
+/* ---------- 深色态 token（对应 app_theme.dart 的 ColorScheme.fromSeed） ----------
+   在 body 上加 data-theme="dark" 即可整页切换；语义变量不变，组件样式无需改。 */
+[data-theme="dark"] {
+  --white:#1b1b24;          /* surface / AppBar */
+  --fill-1:#13131a;         /* scaffold 背景 */
+  --fill-2:#2a2a36;         /* surfaceContainerHighest */
+  --text-1:#e6e7f0;         /* onSurface */
+  --text-2:rgba(230,231,240,.72);
+  --text-3:rgba(230,231,240,.48);
+  --text-4:rgba(255,255,255,.96);
+  --border:#3a3b47;         /* outlineVariant */
+  --border-strong:#4a4b58;
+  --brand-1:#2a2a40;        /* primaryContainer */
+  --brand-6:#a2a6ff;        /* 深色下主色提亮到 brand-4 */
+  --info-bg:#222a44;
+  --success-bg:#173a2d;
+  --warning-bg:#3d2b16;
+  --error-bg:#3d2020;
+  --glass-bg:rgba(40,40,54,.72);
+  --glass-border:rgba(255,255,255,.12);
+}
+[data-theme="dark"] body { background:#0d0d12; }
+[data-theme="dark"] .statusbar { background:var(--white); color:var(--text-1); }
+[data-theme="dark"] .home-indicator { background:rgba(230,231,240,.28); }
+
 * { margin:0; padding:0; box-sizing:border-box; }
 body {
   font-family:var(--font-family); background:#e9ebf4;

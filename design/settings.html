@@ -81,6 +81,11 @@
 .dlg-item:active { background:var(--fill-2); }
 .dlg-item + .dlg-item::before { content:""; position:absolute; top:0; left:6px; right:6px; height:1px; background:var(--border); }
 .dlg-item svg { width:18px; height:18px; color:var(--brand-6); margin-left:auto; flex-shrink:0; }
+/* 过滤小资源：输入框 + MB/KB 单位按钮（v1.1.0） */
+.size-row { display:flex; align-items:center; gap:8px; padding:0 14px 12px 62px; }
+.size-row input { width:92px; height:32px; border:1px solid var(--border-strong); border-radius:8px; padding:0 10px; font-family:inherit; font-size:12px; color:var(--text-1); }
+.size-row .unit { padding:5px 10px; border:1px solid var(--border); border-radius:8px; background:var(--white); font-size:11px; color:var(--brand-6); cursor:pointer; }
+.size-row .unit.on { background:var(--brand-1); border-color:var(--brand-3); }
 </style>
 </head>
 <body>
@@ -101,6 +106,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .8c0 1.7-2.5 2.1-2.5 3.4"/><path d="M12 16.6v.1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></symbol>
 </defs></svg>
 
 <div class="page-title">移动端设计稿 · <b>设置</b> · 布局对照「设置.jpg / 设置-下载完成后的选项弹窗.jpg」</div>
@@ -121,7 +127,19 @@
         </div>
       </div>
       <div class="page-body pad" style="padding-bottom:40px;">
-        <div class="sec-label">网络</div>
+        <div class="sec-label">浏览器</div>
+        <div class="group rise">
+          <div class="row">
+            <div class="ri blue"><svg><use href="#i-search"/></svg></div>
+            <div class="row-main">
+              <div class="row-title">搜索引擎<span class="q-wrap"><button class="q-btn" aria-label="查看说明"><svg><use href="#i-help"/></svg></button><div class="tip">首页输入框里的关键词用哪个引擎搜索。</div></span></div>
+              <div class="row-desc">百度</div>
+            </div>
+            <div class="row-value"><svg><use href="#i-chev-right"/></svg></div>
+          </div>
+        </div>
+
+        <div class="sec-label" style="margin-top:var(--sp-5);">网络</div>
         <div class="group rise">
           <div class="row">
             <div class="ri purple"><svg><use href="#i-rule"/></svg></div>
@@ -170,6 +188,13 @@
             </div>
             <label class="switch"><input type="checkbox" checked><span class="track"><span class="thumb"></span></span></label>
           </div>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-title">过滤小资源<span class="q-wrap"><button class="q-btn" aria-label="查看说明"><svg><use href="#i-help"/></svg></button><div class="tip">捕获后先发一个 HEAD 请求读大小，小于阈值的不进列表，读不到就照常显示。只作用于图片 / 视频 / 音频；HLS 的清单只有几 KB，不代表视频大小，不受影响。</div></span></div>
+              <div class="row-desc">留空或填 0 表示不过滤，改完对新捕获的资源生效</div>
+            </div>
+          </div>
+          <div class="size-row"><input value="0" placeholder="0"><button class="unit on">MB</button><button class="unit">KB</button></div>
         </div>
 
         <div class="sec-label" style="margin-top:var(--sp-5);">存储</div>
@@ -202,6 +227,13 @@
             </div>
             <div class="row-value"><svg><use href="#i-chev-right"/></svg></div>
           </div>
+        </div>
+
+        <div class="sec-label" style="margin-top:var(--sp-5);">关于</div>
+        <div class="group rise">
+          <div class="row"><div class="row-main"><div class="row-title">仓库</div><div class="row-desc">https://github.com/wp993080086/sniffing-browser</div></div></div>
+          <div class="row"><div class="row-main"><div class="row-title">版本号</div><div class="row-desc">v1.1.0</div></div></div>
+          <div class="row"><div class="row-main"><div class="row-title">作者</div><div class="row-desc">鹏多多</div></div></div>
         </div>
       </div>
       <div class="home-indicator"></div>
@@ -265,7 +297,19 @@
         </div>
       </div>
       <div class="page-body pad" style="padding-bottom:40px;">
-        <div class="sec-label">网络</div>
+        <div class="sec-label">浏览器</div>
+        <div class="group rise">
+          <div class="row">
+            <div class="ri blue"><svg><use href="#i-search"/></svg></div>
+            <div class="row-main">
+              <div class="row-title">搜索引擎<span class="q-wrap"><button class="q-btn" aria-label="查看说明"><svg><use href="#i-help"/></svg></button><div class="tip">首页输入框里的关键词用哪个引擎搜索。</div></span></div>
+              <div class="row-desc">百度</div>
+            </div>
+            <div class="row-value"><svg><use href="#i-chev-right"/></svg></div>
+          </div>
+        </div>
+
+        <div class="sec-label" style="margin-top:var(--sp-5);">网络</div>
         <div class="group rise">
           <div class="row">
             <div class="ri purple"><svg><use href="#i-rule"/></svg></div>
@@ -314,6 +358,13 @@
             </div>
             <label class="switch"><input type="checkbox" checked><span class="track"><span class="thumb"></span></span></label>
           </div>
+          <div class="row">
+            <div class="row-main">
+              <div class="row-title">过滤小资源<span class="q-wrap"><button class="q-btn" aria-label="查看说明"><svg><use href="#i-help"/></svg></button><div class="tip">捕获后先发一个 HEAD 请求读大小，小于阈值的不进列表，读不到就照常显示。只作用于图片 / 视频 / 音频；HLS 的清单只有几 KB，不代表视频大小，不受影响。</div></span></div>
+              <div class="row-desc">留空或填 0 表示不过滤，改完对新捕获的资源生效</div>
+            </div>
+          </div>
+          <div class="size-row"><input value="0" placeholder="0"><button class="unit on">MB</button><button class="unit">KB</button></div>
         </div>
       </div>
       <div class="home-indicator"></div>

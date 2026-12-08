@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移动端 · 常用网址</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* 分组清单：右侧锚点通讯录式导航，对应 common_sites_page.dart */
+.sites-body { padding:6px 44px 90px 16px; }
+.group-head { display:flex; align-items:center; gap:6px; padding:20px 4px 8px; font-size:13px; font-weight:600; color:var(--brand-6); }
+.group-head img { width:16px; height:16px; }
+.site-row {
+  display:flex; align-items:center; gap:10px; background:var(--white);
+  border:1px solid var(--border); border-radius:var(--radius-lg);
+  padding:10px 14px; margin-bottom:8px; box-shadow:var(--shadow-1);
+}
+.site-row .globe { width:16px; height:16px; color:var(--text-3); flex-shrink:0; }
+.site-row .name { flex:1; min-width:0; font-size:14px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.site-row .chev { width:14px; height:14px; color:var(--text-3); flex-shrink:0; }
+.tag.overseas { background:var(--info-bg); color:var(--info); font-size:10px; padding:2px 6px; border-radius:4px; flex-shrink:0; }
+.anchors {
+  position:absolute; right:2px; top:0; bottom:0; z-index:5;
+  display:flex; flex-direction:column; justify-content:center; gap:6px;
+}
+.anchors img { width:18px; height:18px; cursor:pointer; }
+.more { font-size:11px; color:var(--text-3); padding:2px 4px 10px; }
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-signal" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="3" height="7" rx="1"/><rect x="8.5" y="11" width="3" height="10" rx="1"/><rect x="14" y="8" width="3" height="13" rx="1"/><rect x="19.5" y="4" width="3" height="17" rx="1" opacity=".4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5a12.5 12.5 0 0 1 16 0"/><path d="M7 13a8.5 8.5 0 0 1 10 0"/><path d="M10 16.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="8" width="17" height="8" rx="2"/><path d="M22 11v2"/><rect x="4.5" y="10" width="10" height="4" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5l6.5 6.5-6.5 6.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></symbol>
+</defs></svg>
+
+<div class="page-title">移动端设计稿 · <b>常用网址</b> · 分组清单 + 右侧锚点</div>
+
+<div class="frames">
+  <div>
+    <div class="frame-label"><span class="dot"></span>清单页 · 分组标题 + 海外标记 + 锚点</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+
+      <div class="appbar">
+        <div class="appbar-row">
+          <button class="icon-btn" aria-label="返回"><svg><use href="#i-chev-left"/></svg></button>
+          <h1>常用网址</h1>
+        </div>
+      </div>
+
+      <div class="page-body sites-body">
+        <div class="group-head"><img src="../assets/icons/sites/anchor-search.svg" alt="">搜索</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">百度</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">必应国际版</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Google</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="more">Yandex · 共 4 条</div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-news.svg" alt="">资讯</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">央视新闻</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">澎湃新闻</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="more">今日头条 · 腾讯新闻 · 路透社 · BBC 等 8 条</div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-mail.svg" alt="">邮箱</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">QQ 邮箱</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">163 邮箱</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-shopping.svg" alt="">购物</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">淘宝</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Amazon - 亚马逊</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-community.svg" alt="">社区平台</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">知乎</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Twitter - 推特</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-knowledge.svg" alt="">知识 &amp; 学习</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">中国大学 MOOC</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-dev.svg" alt="">开发 &amp; 技术</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">GitHub</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Gitee</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-wallpaper.svg" alt="">壁纸 &amp; 摄影</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">极简壁纸 - 壁纸</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Unsplash - 氛围摄影图库</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-video.svg" alt="">影音娱乐</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">哔哩哔哩</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-cloud.svg" alt="">云盘 &amp; 文档</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">百度网盘</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">Google Drive - 云盘</span><span class="tag overseas">海外</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+
+        <div class="group-head"><img src="../assets/icons/sites/anchor-misc.svg" alt="">杂物</div>
+        <div class="site-row"><svg class="globe"><use href="#i-globe"/></svg><span class="name">有趣网址之家</span><svg class="chev"><use href="#i-chev-right"/></svg></div>
+      </div>
+
+      <div class="anchors">
+        <img src="../assets/icons/sites/anchor-search.svg" alt="搜索">
+        <img src="../assets/icons/sites/anchor-news.svg" alt="资讯">
+        <img src="../assets/icons/sites/anchor-mail.svg" alt="邮箱">
+        <img src="../assets/icons/sites/anchor-shopping.svg" alt="购物">
+        <img src="../assets/icons/sites/anchor-community.svg" alt="社区平台">
+        <img src="../assets/icons/sites/anchor-knowledge.svg" alt="知识">
+        <img src="../assets/icons/sites/anchor-dev.svg" alt="开发">
+        <img src="../assets/icons/sites/anchor-wallpaper.svg" alt="壁纸">
+        <img src="../assets/icons/sites/anchor-video.svg" alt="影音">
+        <img src="../assets/icons/sites/anchor-cloud.svg" alt="云盘">
+        <img src="../assets/icons/sites/anchor-misc.svg" alt="杂物">
+      </div>
+
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

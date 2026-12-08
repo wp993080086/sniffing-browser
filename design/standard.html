@@ -435,6 +435,17 @@ body {
       <div class="swatch dark-text" style="background:var(--fill-2); border:1px solid var(--border);"><span class="name">fill-2</span><span class="val">组件填充</span></div>
     </div>
     <p class="mono" style="margin-top:12px">页面背景 fill-1 = #f4f5fb（冷灰微紫，与渐变呼应）· 卡片背景 = #ffffff · 禁止在渐变色上使用纯黑文本</p>
+
+    <h3 style="margin-top:22px; font-size:14px;">深色态 Dark（v1.1.0）</h3>
+    <p class="desc">深色由 app_theme.dart 的 ColorScheme.fromSeed(brand5) 生成；语义变量不变，只换色值。</p>
+    <div class="grid cols-5" style="margin-top:12px;">
+      <div class="swatch" style="background:#1b1b24;"><span class="name">surface</span><span class="val">#1b1b24</span></div>
+      <div class="swatch" style="background:#13131a;"><span class="name">页面背景</span><span class="val">#13131a</span></div>
+      <div class="swatch" style="background:#2a2a36;"><span class="name">组件填充</span><span class="val">#2a2a36</span></div>
+      <div class="swatch" style="background:#3a3b47;"><span class="name">描边</span><span class="val">#3a3b47</span></div>
+      <div class="swatch" style="background:#a2a6ff;"><span class="name">主色</span><span class="val">#a2a6ff</span></div>
+    </div>
+    <p class="mono" style="margin-top:12px">design/base.css 用 [data-theme="dark"] 覆盖同名 token；完整深色首页见 <a href="dark.html">dark.html</a>。状态栏图标转亮，底部手势条跟随页面底色。</p>
   </div>
 
   <!-- 03 字体 -->

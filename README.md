@@ -110,9 +110,10 @@ Windows 宽屏下资源面板改为右侧抽屉，移动端仍是底部抽屉。
 | [docs/tech-design.md](docs/tech-design.md) | 架构与模块设计、方案推演、风险清单 |
 | [docs/technical-notes.md](docs/technical-notes.md) | 运行构建前提、端到端验证脚本、嗅探通道平台差异、FFmpeg 部署、Android 原生桥接、日志排查、已知限制、崩溃排查记录 |
 | [CHANGELOG.md](CHANGELOG.md) | 各版本新增 / 变更 / 修复清单 |
-| [design/](design/) | UI 设计稿（HTML/CSS），界面 1:1 还原自这里 |
+| [design/](design/) | UI 设计稿（HTML/CSS），v1.1.0 界面以这里为准（含常用网址、深色态与桌面端） |
 
-界面截图取自 `design/` 设计稿。
+`design/screenshot/` 与 `docs/screenshot/` 下的截图为 v1.0.0 历史留档；v1.1.0 起界面以
+`design/` 下的 HTML 设计稿为准。
 
 ## 运行
 
