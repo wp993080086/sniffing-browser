@@ -23,17 +23,14 @@ class _BrowserPageState extends ConsumerState<BrowserPage> {
   // 这里只保留桌面端那一段——Android 上原生已拦截，PopScope 收不到回调。
 
   @override
-  void initState() {
-    super.initState();
+  Widget build(BuildContext context) {
     // 切走页签再回首页，不能拿离开前那次返回凑双击退出。
+    // ref.listen 必须放在 build 内（initState 里调会触发 Riverpod 的
+    // debugDoingBuild 断言，debug 首帧直接炸白屏；release 剥掉断言看不出来）。
     ref.listen<String>(
       tabManagerProvider.select((TabManager tabs) => tabs.activeId),
       (_, _) => BackNavigation.resetConfirm(),
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
     final TabManager tabs = ref.watch(tabManagerProvider);
     final List<BrowserTab> live = tabs.liveTabs;
     final int index = live.indexWhere(
