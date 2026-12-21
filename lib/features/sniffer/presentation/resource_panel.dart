@@ -211,10 +211,10 @@ class _DrawerChips extends StatelessWidget {
             onTap: () => onSelect(null),
           ),
           for (final MediaType type in <MediaType>[
+            MediaType.hls,
             MediaType.image,
             MediaType.video,
             MediaType.audio,
-            MediaType.hls,
           ])
             _DrawerChip(
               label: type.label,

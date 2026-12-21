@@ -29,8 +29,8 @@ enum AfterDownload {
   String get label => switch (this) {
     AfterDownload.nothing => '不做任何操作',
     AfterDownload.export => '导出到系统媒体库',
-    AfterDownload.toMp4 => '转为 MP4',
-    AfterDownload.toMp3 => '提取为 MP3',
+    AfterDownload.toMp4 => '智能识别转为 MP4',
+    AfterDownload.toMp3 => '智能识别转为 MP3',
   };
 }
 

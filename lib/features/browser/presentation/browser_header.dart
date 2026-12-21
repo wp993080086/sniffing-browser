@@ -139,6 +139,7 @@ class _TabsButton extends ConsumerWidget {
     final int count = ref.watch(tabManagerProvider).tabCount;
     return _BarButton(
       icon: 'common/tabs',
+      count: count,
       tooltip: '页签（$count 个）',
       onTap: () => showTabSwitcher(context),
     );
