@@ -134,6 +134,7 @@ const List<_Group> _groups = <_Group>[
     _Site('YouTube - 视频平台', 'https://www.youtube.com', true),
     _Site('Spotify - 音乐平台', 'https://www.spotify.com', true),
     _Site('Pornhub - P站', 'https://cn.pornhub.com/', true),
+    _Site('TikTok - 抖音海外', 'https://www.tiktok.com/foryou', true),
     _Site('A站', 'https://www.acfun.cn', false),
     _Site('MissAV', 'https://missav.live', true),
     _Site('哔哩哔哩', 'https://www.bilibili.com', false),
