@@ -17,9 +17,9 @@ class AppConstants {
   /// 必须和 `pubspec.yaml` 的 `version` 一致 —— 手动维护就一定会漂，
   /// 所以 `test/app_version_test.dart` 会去读 pubspec 对一遍，改漏了直接红。
   /// 以后升版本只改这里和 pubspec 两处。
-  static const String version = '1.1.0+1';
+  static const String version = '1.2.0+1';
 
-  /// 对外展示用版本，如 `v1.1.0`（去掉 build number 并加前缀）。
+  /// 对外展示用版本，如 `v1.2.0`（去掉 build number 并加前缀）。
   static String get displayVersion => 'v${version.split('+').first}';
 
   /// 启动时直接加载的网址。未设置则显示自写首页。
