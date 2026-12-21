@@ -49,19 +49,31 @@ void main() {
       );
     });
 
-    test('超长标题截断，但保留 m3u8 扩展名', () {
+    test('超长标题最多保留 20 个字符，但保留 m3u8 扩展名', () {
       final String result = DownloadQueue.fileNameWithPageTitle(
         'playlist.m3u8',
         MediaType.hls,
         '标' * 200,
       );
-      expect(result.endsWith('.m3u8'), isTrue);
-      expect(result.length, 120);
+      expect(result, 'playlist_${'标' * 20}.m3u8');
+    });
+
+    test('截断按字符计数，emoji 不会被切成半个', () {
+      final String result = DownloadQueue.fileNameWithPageTitle(
+        'playlist.m3u8',
+        MediaType.hls,
+        '🎬' * 30,
+      );
+      expect(result, 'playlist_${'🎬' * 20}.m3u8');
     });
 
     test('普通视频 / 音频加标题前缀，最多取前 6 个字', () {
       expect(
-        DownloadQueue.fileNameWithPageTitle('clip.mp4', MediaType.video, '哔哩哔哩'),
+        DownloadQueue.fileNameWithPageTitle(
+          'clip.mp4',
+          MediaType.video,
+          '哔哩哔哩',
+        ),
         '哔哩哔哩_clip.mp4',
       );
       expect(
@@ -73,7 +85,11 @@ void main() {
         '这是一个超过_clip.mp4',
       );
       expect(
-        DownloadQueue.fileNameWithPageTitle('song.mp3', MediaType.audio, '某某音乐'),
+        DownloadQueue.fileNameWithPageTitle(
+          'song.mp3',
+          MediaType.audio,
+          '某某音乐',
+        ),
         '某某音乐_song.mp3',
       );
       expect(
@@ -94,7 +110,7 @@ void main() {
       }
     });
 
-    test('DASH 清单同样带来源页标题', () {
+    test('DASH 清单同样带来源页标题，且标题不超过 20 个字符', () {
       expect(
         DownloadQueue.fileNameWithPageTitle(
           'manifest.mpd',
@@ -102,6 +118,14 @@ void main() {
           '某某视频',
         ),
         'manifest_某某视频.mpd',
+      );
+      expect(
+        DownloadQueue.fileNameWithPageTitle(
+          'manifest.mpd',
+          MediaType.dash,
+          '这是一个超过二十个字符的网页标题并且后面还有很多很多字',
+        ),
+        'manifest_这是一个超过二十个字符的网页标题并且后面.mpd',
       );
     });
   });

@@ -1344,12 +1344,22 @@ class DownloadQueue extends ChangeNotifier {
     );
   }
 
+  /// 来源页标题在文件名里最多保留的字符数，避免长标题把文件名撑得太长。
+  static const int _maxTitleChars = 20;
+
+  /// 按字符（runes）截断，不把 emoji 的代理对切成半个。
+  static String _takeChars(String text, int max) {
+    final Iterable<int> runes = text.runes;
+    if (runes.length <= max) return text;
+    return String.fromCharCodes(runes.take(max));
+  }
+
   /// HLS / DASH 清单文件名带上来源页标题：`playlist.m3u8` → `playlist_某某视频.m3u8`。
   ///
   /// 文件名加来源页标题，跨页面下载同名文件时才分得清是谁。
   ///
   /// - 流媒体清单（m3u8 / mpd）：几乎每个站都叫 playlist / index，标题做
-  ///   **后缀**（`playlist_标题.m3u8`）；
+  ///   **后缀**（`playlist_标题.m3u8`），标题最多取 20 个字符；
   /// - 普通视频 / 音频：文件名本身有辨识度，标题做**前缀**更好认，最多取
   ///   前 6 个字（`哔哩哔哩_dsdsdsfsaga.mp4`）；
   /// - 图片等一眼能认出来的不加。
@@ -1359,18 +1369,19 @@ class DownloadQueue extends ChangeNotifier {
     MediaType type,
     String? pageTitle,
   ) {
-    final String title = pageTitle?.trim() ?? '';
-    if (title.isEmpty) return fileName;
+    final String rawTitle = pageTitle?.trim() ?? '';
+    if (rawTitle.isEmpty) return fileName;
     final bool isStream = type == MediaType.hls || type == MediaType.dash;
     if (!isStream && type != MediaType.video && type != MediaType.audio) {
       return fileName;
     }
+    final String title = _takeChars(rawTitle, _maxTitleChars);
     final String ext = p.extension(fileName);
     final String base = p.basenameWithoutExtension(fileName);
     if (isStream) {
       return StoragePaths.sanitizeFileName('${base}_$title$ext');
     }
-    final String prefix = title.length > 6 ? title.substring(0, 6) : title;
+    final String prefix = _takeChars(title, 6);
     return StoragePaths.sanitizeFileName('${prefix}_$base$ext');
   }
 
