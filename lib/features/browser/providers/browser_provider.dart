@@ -25,6 +25,13 @@ class BrowserController extends ChangeNotifier {
 
   String _currentUrl = '';
   String _title = '';
+
+  /// 当前页面的站点图标地址，页签切换器用它替换默认占位图标。
+  /// 空串表示还没读到或读取失败，界面回退到默认图标。
+  String _faviconUrl = '';
+
+  /// 上面这个图标所属的页面域名，用来在跨站换页时清掉旧图标。
+  String _faviconHost = '';
   bool _isHomePage = AppConstants.startupUrl == null;
   SearchEngine _searchEngine = SearchEngine.baidu;
   bool _isLoading = false;
@@ -45,6 +52,7 @@ class BrowserController extends ChangeNotifier {
   bool get isHomePage => _isHomePage;
   SearchEngine get searchEngine => _searchEngine;
   String get title => _title;
+  String get faviconUrl => _faviconUrl;
   bool get isLoading => _isLoading;
   bool get canGoBack => _canGoBack;
   bool get canGoForward => _canGoForward;
@@ -169,8 +177,20 @@ class BrowserController extends ChangeNotifier {
     }
   }
 
+  /// 记录站点图标地址。
+  void setFavicon(String url) {
+    if (url.isEmpty || url == _faviconUrl) return;
+    _faviconUrl = url;
+    _faviconHost = Uri.tryParse(_currentUrl)?.host ?? '';
+    notifyListeners();
+  }
+
   void handleLoadStart(WebUri? url) {
-    if (url != null) _currentUrl = url.toString();
+    if (url != null) {
+      // 换到别的站先撤掉旧图标，等加载完成后再写入新页面的。
+      if (url.host.isNotEmpty && url.host != _faviconHost) _faviconUrl = '';
+      _currentUrl = url.toString();
+    }
     _isLoading = true;
     progress.value = 0;
     notifyListeners();

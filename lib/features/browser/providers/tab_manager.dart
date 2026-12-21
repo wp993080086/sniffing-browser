@@ -252,6 +252,19 @@ class TabManager extends ChangeNotifier {
     }
   }
 
+  /// 关闭全部网页页签，落回起始页。常驻起始页不参与关闭。
+  void closeAllTabs() {
+    final List<BrowserTab> closable = _tabs
+        .where((BrowserTab tab) => !tab.pinned)
+        .toList();
+    if (closable.isEmpty) return;
+    for (final BrowserTab tab in closable) {
+      _tabs.remove(tab);
+      _live.remove(tab.id);
+    }
+    activateTab(homeTabId);
+  }
+
   /// 地址栏 / 起始页输入框提交。
   ///
   /// 停在起始页时**新建一个页签**再去加载，而不是就地跳转 —— 否则起始页
@@ -343,6 +356,14 @@ class TabManager extends ChangeNotifier {
     if (tab == null) return;
     await tab.page.handleLoadStop(url);
     if (tabId == activeTab.id) notifyListeners();
+  }
+
+  /// 记录页签的站点图标；变化时通知界面（页签切换器靠它刷新卡片图标）。
+  void handleFavicon(String tabId, String url) {
+    final BrowserTab? tab = _byId(tabId);
+    if (tab == null || url.isEmpty || url == tab.page.faviconUrl) return;
+    tab.page.setFavicon(url);
+    notifyListeners();
   }
 
   /// SPA 路由变化（pushState）不触发 loadStart/Stop，顶栏的前进后退

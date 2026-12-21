@@ -75,21 +75,34 @@ void main() {
     expect(find.text('页签'), findsOneWidget);
   });
 
-  testWidgets('新建按钮回到起始页并关掉面板', (WidgetTester tester) async {
+  testWidgets('全部关闭会关掉所有网页页签并回到起始页', (WidgetTester tester) async {
     final TabManager tabs = TabManager();
     tabs.createTab(url: 'https://example.com/b');
+    tabs.createTab(url: 'https://example.com/c');
+    expect(tabs.tabCount, 2);
     expect(tabs.isHomeActive, isFalse);
 
     await _pumpEntry(tester, tabs);
     await tester.tap(find.text('打开'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('新建'));
+    expect(find.text('新建'), findsNothing);
+    await tester.tap(find.text('全部关闭'));
     await tester.pumpAndSettle();
 
-    // 起始页是常驻的那一个，新建不会再复制一个空白页签。
-    expect(tabs.tabCount, 1);
+    expect(tabs.tabCount, 0);
     expect(tabs.isHomeActive, isTrue);
-    expect(find.text('新建'), findsNothing);
+    // 关完自动收起面板，落回起始页。
+    expect(find.text('全部关闭'), findsNothing);
+  });
+
+  testWidgets('没有网页页签时不显示全部关闭', (WidgetTester tester) async {
+    final TabManager tabs = TabManager();
+
+    await _pumpEntry(tester, tabs);
+    await tester.tap(find.text('打开'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('全部关闭'), findsNothing);
   });
 }

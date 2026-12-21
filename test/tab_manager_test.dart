@@ -70,6 +70,21 @@ void main() {
 
       tabs.dispose();
     });
+
+    test('全部关闭一次关掉所有网页页签并落回起始页', () {
+      final TabManager tabs = TabManager();
+      tabs.createTab(url: 'https://a.example/');
+      tabs.createTab(url: 'https://b.example/');
+      expect(tabs.tabCount, 2);
+
+      tabs.closeAllTabs();
+
+      expect(tabs.tabCount, 0);
+      expect(tabs.tabs.length, 1, reason: '起始页常驻不关');
+      expect(tabs.isHomeActive, isTrue);
+
+      tabs.dispose();
+    });
   });
 
   group('页签生命周期', () {

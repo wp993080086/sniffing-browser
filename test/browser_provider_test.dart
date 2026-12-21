@@ -1,3 +1,4 @@
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sniffingbrowser/features/browser/providers/browser_provider.dart';
 
@@ -59,6 +60,20 @@ void main() {
       await browser.navigate('  ');
       expect(browser.isHomePage, isTrue);
       expect(browser.currentUrl, '');
+    });
+  });
+
+  group('站点图标', () {
+    test('记录图标并在跨站换页时清掉，同站换页保留', () {
+      browser.handleLoadStart(WebUri('https://a.example/'));
+      browser.setFavicon('https://a.example/favicon.ico');
+      expect(browser.faviconUrl, 'https://a.example/favicon.ico');
+
+      browser.handleLoadStart(WebUri('https://a.example/next'));
+      expect(browser.faviconUrl, 'https://a.example/favicon.ico');
+
+      browser.handleLoadStart(WebUri('https://b.example/'));
+      expect(browser.faviconUrl, '');
     });
   });
 }

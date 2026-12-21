@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/theme/app_toast.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/drawer_sheet.dart';
 import '../../../core/theme/pressable.dart';
@@ -50,7 +49,7 @@ class _TabSwitcherSheet extends ConsumerWidget {
             borderRadius: BorderRadius.circular(2),
           ),
         ),
-        // 稿子 .drawer-head：标题 + 计数 + 新建
+        // 稿子 .drawer-head：标题 + 计数 + 全部关闭
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           child: Row(
@@ -73,38 +72,33 @@ class _TabSwitcherSheet extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
-              // 稿子 .new-btn:active { background:var(--brand-1); transform:scale(.95) }
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => _createTab(context, ref),
-                child: PressableScale(
-                  scale: 0.95,
+              // 起始页常驻，新建等价于回起始页；这里换成更实用的「全部关闭」。
+              if (tabs.tabCount > 0)
+                PressableScale(
+                  scale: 0.94,
+                  onTap: () {
+                    ref.read(tabManagerProvider).closeAllTabs();
+                    Navigator.of(context).pop();
+                  },
                   pressedColor: isDark
                       ? scheme.primaryContainer
                       : AppColors.brand1,
                   borderRadius: BorderRadius.circular(8),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: 8,
+                      vertical: 4,
                     ),
-                    child: Row(
-                      spacing: 5,
-                      children: <Widget>[
-                        DesignIcon('common/plus', size: 16, color: brand),
-                        Text(
-                          '新建',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: brand,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      '全部关闭',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: brand,
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -112,9 +106,10 @@ class _TabSwitcherSheet extends ConsumerWidget {
         Expanded(
           child: LayoutBuilder(
             builder: (BuildContext context, BoxConstraints constraints) {
-              // 卡片内容固定（域名一行 + 名称一行 + 56px 预览块）。
-              // 160 = 上下 32 padding + 文本两行 + 间距 + 预览块，留出字体行高余量。
-              const double cardHeight = 160;
+              // 卡片内容固定（域名一行 + 名称两行 + 底部色块）。
+              // 148 = 上下 32 padding + 域名 14 + 名称两行 36.4 + 间距 16，
+              // 剩余约 50 给色块；标题不足两行也按两行占位，卡片高度一致。
+              const double cardHeight = 148;
               final double cardWidth = (constraints.maxWidth - 12) / 2;
               return GridView.count(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -132,15 +127,6 @@ class _TabSwitcherSheet extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  void _createTab(BuildContext context, WidgetRef ref) {
-    final BrowserTab? tab = ref.read(tabManagerProvider).createTab();
-    if (tab == null) {
-      showAppToast('页签已达上限（${ref.read(tabManagerProvider).maxTabs} 个）');
-      return;
-    }
-    Navigator.of(context).pop();
   }
 }
 
@@ -165,6 +151,9 @@ class _TabCard extends ConsumerWidget {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final Color brand = isDark ? scheme.primary : AppColors.brand5;
+    // 标题固定占两行高度（随系统字号缩放），色块随之收缩，卡片高度保持一致。
+    final double titleHeight =
+        MediaQuery.textScalerOf(context).scale(13) * 1.4 * 2;
 
     // 稿子 .tab-card:active { transform:scale(.97) }
     return PressableScale(
@@ -238,18 +227,23 @@ class _TabCard extends ConsumerWidget {
                                   : AppColors.text3,
                             ),
                           ),
-                          // 稿子 .name：标题超宽省略；放宽到两行更容易认出页面。
-                          Text(
-                            _title(tab),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? scheme.onSurface
-                                  : AppColors.text1,
+                          // 稿子 .name：标题超宽省略；固定两行高度，
+                          // 短标题也占满两行，卡片底部色块对齐且随之缩小。
+                          SizedBox(
+                            width: double.infinity,
+                            height: titleHeight,
+                            child: Text(
+                              _title(tab),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.4,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? scheme.onSurface
+                                    : AppColors.text1,
+                              ),
                             ),
                           ),
                           // 稿子 .preview：渐变浅底预览块（margin-top:auto 贴底）。
@@ -277,11 +271,7 @@ class _TabCard extends ConsumerWidget {
                                 ),
                               ),
                               child: Center(
-                                child: DesignIcon(
-                                  'media/film',
-                                  size: 22,
-                                  color: brand,
-                                ),
+                                child: _TabFavicon(tab: tab, color: brand),
                               ),
                             ),
                           ),
@@ -323,6 +313,37 @@ class _TabCard extends ConsumerWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 页签卡片色块里的图标：读到站点图标就用站点图标，否则回退默认影片图标。
+/// 两者尺寸一致（22），切换时不会跳动。
+class _TabFavicon extends StatelessWidget {
+  const _TabFavicon({required this.tab, required this.color});
+
+  final BrowserTab tab;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final String url = tab.page.faviconUrl;
+    final Widget fallback = DesignIcon('media/film', size: 22, color: color);
+    if (url.isEmpty) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: Image.network(
+        url,
+        width: 22,
+        height: 22,
+        fit: BoxFit.contain,
+        loadingBuilder:
+            (BuildContext context, Widget child, ImageChunkEvent? progress) =>
+                progress == null ? child : fallback,
+        errorBuilder:
+            (BuildContext context, Object error, StackTrace? stackTrace) =>
+                fallback,
       ),
     );
   }

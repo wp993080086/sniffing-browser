@@ -1,20 +1,29 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/logging/app_log.dart';
 import '../../../core/platform/platform_info.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/app_toast.dart';
+import '../../../core/theme/drawer_sheet.dart';
+import '../../../core/theme/pressable.dart';
 import '../../sniffer/data/cdp_sniffer.dart';
 import '../data/history_service.dart';
 import '../data/nav_guard.dart';
 import '../../sniffer/data/sniffer_service.dart';
+import '../../sniffer/domain/media_item.dart';
+import '../../sniffer/presentation/download_action.dart';
 import '../providers/browser_tab.dart';
 import '../providers/tab_manager.dart';
+import 'design_icon.dart';
 
 /// 排查用的开关：用环境变量关掉某条通道或回调，定位崩溃来源。
 ///
@@ -67,6 +76,9 @@ class WebViewHost extends ConsumerStatefulWidget {
 
 class _WebViewHostState extends ConsumerState<WebViewHost> {
   late final InAppWebViewSettings _settings;
+
+  /// 菜单已弹出时忽略重复请求（长按与右键可能同时报到）。
+  bool _menuOpen = false;
   late final CdpSniffer _cdp;
   late final bool _useCdp;
   late final TabManager _tabs;
@@ -132,6 +144,9 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
       // 不需要原生的多窗口机制 —— 那套需要把 windowId 绑定到新的 WebView，
       // 而新 WebView 是异步建出来的，时序很难对齐。
       supportMultipleWindows: false,
+      // 保留系统原生长按菜单：纯文字（正文段落）没有可打开的链接，
+      // 只能靠系统的「复制/全选」。自定义链接菜单靠 JS 长按，两者各管一段。
+      disableContextMenu: false,
       thirdPartyCookiesEnabled: true,
     );
 
@@ -273,6 +288,22 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
     return '${url.scheme}://${url.host}${url.path}';
   }
 
+  /// 读取页面声明的站点图标地址：优先 `link[rel*=icon]`，没有就退回
+  /// `/favicon.ico`（能否加载由界面侧 Image 失败回退兜底）。
+  static const String _faviconProbe = r'''
+(function () {
+  var links = document.querySelectorAll(
+    'link[rel~="icon"],link[rel="shortcut icon"],link[rel="apple-touch-icon"],link[rel="apple-touch-icon-precomposed"]'
+  );
+  for (var i = 0; i < links.length; i++) {
+    var href = links[i].href || '';
+    if (/^https?:\/\//i.test(href)) return href;
+  }
+  if (/^https?:$/.test(location.protocol)) return location.origin + '/favicon.ico';
+  return '';
+})();
+''';
+
   /// 自动播放兜底脚本。
   ///
   /// Chromium 的自动播放策略规定：**带声音**的音视频必须由用户手势触发。
@@ -398,6 +429,14 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
   };
 
   document.addEventListener('click', function (e) {
+    // 长按菜单弹出后松开手指会补一个 click，吞掉它，避免误开链接。
+    // 标志由 touchstart 重置、fire 置位，覆盖「按住很久才松手」的情况。
+    if (window.__sbLongPressFired) {
+      window.__sbLongPressFired = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     var href = '';
     var anchor = e.target;
     while (anchor && anchor.tagName !== 'A') anchor = anchor.parentElement;
@@ -425,6 +464,159 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
     e.preventDefault();
     openInTab(href);
   }, true);
+
+  // 长按弹出 App 自己的操作菜单（新标签 / 后台 / 复制）。
+  // 真机上 WebView 原生长按菜单会抢先弹出、JS 的 contextmenu 事件常不派发，
+  // 所以移动端自己用 touch 计时判定长按；桌面端仍走右键。
+  (function () {
+    function absUrl(raw) {
+      if (!raw) return '';
+      var abs = raw;
+      try { abs = new URL(raw, location.href).href; } catch (err) {}
+      var v = abs.toLowerCase();
+      if (v.indexOf('http://') === 0 || v.indexOf('https://') === 0) return abs;
+      return '';
+    }
+    function anchorHref(el) {
+      // 有的站点卡片是 <a> 但没有 href，靠 data-href / data-url 存跳转地址。
+      return absUrl(el.href || el.getAttribute('data-href') || el.getAttribute('data-url'));
+    }
+    function imageUrl(el) {
+      return absUrl(el.currentSrc || el.src || el.getAttribute('data-src') || el.getAttribute('data-original'));
+    }
+    function videoUrl(el) {
+      var raw = el.currentSrc || el.src;
+      if (!raw && el.querySelector) {
+        var s = el.querySelector('source');
+        if (s) raw = s.getAttribute('src') || s.src;
+      }
+      return absUrl(raw);
+    }
+    function isVideoUrl(raw) {
+      var v = (raw || '').toLowerCase();
+      return /\/v\/|\/video|watch|player|\/play|\.mp4|\.m3u8|\.webm|ac=|bilibili\.com\/video|douyin\.com\/video/.test(v);
+    }
+    // 视频卡片：卡片容器里放着 video，或卡片本身指向视频页。
+    // 视频站（如 A 站）列表卡片常常没有 <a href>，靠 resource-id 之类的属性表达目标。
+    function cardTarget(el) {
+      var card = el;
+      for (var d = 0; card && d < 6; d++, card = card.parentElement) {
+        if (card.tagName === 'BODY' || card.tagName === 'HTML') break;
+        var cls = typeof card.className === 'string' ? card.className : '';
+        var isCard = /(card|feed|video|thumb|play)/i.test(cls) ||
+          (card.tagName === 'LI' && card.hasAttribute && card.hasAttribute('resource-id'));
+        if (!isCard) continue;
+        var rid = card.getAttribute ? card.getAttribute('resource-id') : '';
+        if (rid && /^\d+$/.test(rid) && location.hostname.indexOf('acfun.cn') >= 0) {
+          return { kind: 'video', url: 'https://m.acfun.cn/v/?ac=' + rid };
+        }
+        var v = card.querySelector ? card.querySelector('video') : null;
+        if (v) {
+          var vu = videoUrl(v);
+          if (vu) return { kind: 'video', url: vu };
+        }
+        var linkEl = card.tagName === 'A'
+          ? card
+          : (card.querySelector ? card.querySelector('a[href],a[data-href],a[data-url]') : null);
+        if (linkEl) {
+          var lu = anchorHref(linkEl);
+          if (lu) return { kind: isVideoUrl(lu) ? 'video' : 'link', url: lu };
+        }
+        var attr = card.getAttribute
+          ? (card.getAttribute('data-href') || card.getAttribute('data-url') || card.getAttribute('data-link'))
+          : '';
+        if (attr) {
+          var au = absUrl(attr);
+          if (au) return { kind: isVideoUrl(au) ? 'video' : 'link', url: au };
+        }
+      }
+      return null;
+    }
+    // 返回 { kind, url }：图片 / 视频卡片 / 普通链接各自走对应菜单；
+    // 纯文本返回 null，不拦截，交给系统自带的文本选择与复制。
+    function resolveTarget(el) {
+      if (!el || el.nodeType !== 1) return null;
+      var card = cardTarget(el);
+      if (card) return card;
+      for (var n = el, i = 0; n && i < 3; n = n.parentElement, i++) {
+        if (n.tagName === 'IMG') {
+          var iu = imageUrl(n);
+          if (iu) return { kind: 'image', url: iu };
+        }
+        if (n.tagName === 'VIDEO' || n.tagName === 'SOURCE') {
+          var vu = videoUrl(n);
+          if (vu) return { kind: 'video', url: vu };
+        }
+      }
+      // 普通链接。
+      for (var a = el; a && a.nodeType === 1; a = a.parentElement) {
+        if (a.tagName === 'A') {
+          var hu = anchorHref(a);
+          if (hu) return { kind: 'link', url: hu };
+        }
+      }
+      return null;
+    }
+    var lpTimer = null, lpTarget = null, lpFired = false;
+
+    function fire(target) {
+      lpFired = true;
+      // 长按后松开手指会补一个 click，用标志位让点击拦截吞掉它，
+      // 直到下一次 touchstart 才重置（时间窗口不可靠：用户可能按住很久）。
+      window.__sbLongPressFired = true;
+      try {
+        window.flutter_inappwebview.callHandler('sb_link_menu', target.kind, target.url || '');
+      } catch (err) {}
+    }
+    function cancelLp() {
+      if (lpTimer !== null) { clearTimeout(lpTimer); lpTimer = null; }
+      lpTarget = null;
+    }
+    // 桌面右键：替掉系统菜单，拿到同一套操作项。
+    document.addEventListener('contextmenu', function (e) {
+      var target = resolveTarget(e.target);
+      if (!target) return;
+      e.preventDefault();
+      // 移动端长按也会派发 contextmenu，与定时器只允许触发一次。
+      if (lpFired) return;
+      if (lpTimer !== null) { clearTimeout(lpTimer); lpTimer = null; }
+      fire(target);
+    }, true);
+    // 移动端长按：touchstart 时启动独立定时器，到点即触发。
+    // 真机日志证实华为 WebView 长按约 280ms 就派发 touchcancel 把手势接管走，
+    // 所以 touchcancel 不取消定时器；手指真的滑动（touchmove）才算放弃。
+    document.addEventListener('touchstart', function (e) {
+      cancelLp();
+      lpFired = false;
+      window.__sbLongPressFired = false;
+      if (e.touches.length !== 1) return;
+      var x = e.touches[0].clientX;
+      var y = e.touches[0].clientY;
+      // 长按后系统可能插入覆盖层，e.target 变成系统的 DIV，
+      // 所以按手指坐标从最上层真实元素往上找。
+      var hit = document.elementFromPoint(x, y);
+      var target = resolveTarget(hit) || resolveTarget(e.target);
+      if (!target) return;
+      lpTarget = target;
+      lpTimer = setTimeout(function () {
+        lpTimer = null;
+        if (lpFired || !lpTarget) return;
+        var firing = lpTarget;
+        lpTarget = null;
+        fire(firing);
+      }, 500);
+    }, { passive: true, capture: true });
+    // 页面真的滚起来就取消长按，避免滑动时误弹菜单。
+    // 不按 touchmove 位移判断：华为 WebView 长按期间坐标会跳变，误伤正常长按。
+    window.addEventListener('scroll', function () {
+      cancelLp();
+    }, { passive: true, capture: true });
+    // 手指抬起：短按立刻取消定时器，否则每次轻点都会在 500ms 后弹菜单。
+    // touchcancel 不能取消——华为长按会先派发它，手指没滑动就不是滚动取消。
+    document.addEventListener('touchend', function () {
+      cancelLp();
+    }, { passive: true, capture: true });
+  })();
 
   return 'ok';
 })();
@@ -591,6 +783,81 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
     }
   }
 
+  /// 读取当前页面的站点图标地址并写进页签，供页签切换器替换默认图标。
+  Future<void> _refreshFavicon(InAppWebViewController controller) async {
+    try {
+      final Object? raw = await controller.evaluateJavascript(
+        source: _faviconProbe,
+      );
+      String fav = raw is String ? raw : '';
+      if (fav.length >= 2 && fav.startsWith('"') && fav.endsWith('"')) {
+        fav = fav.substring(1, fav.length - 1);
+      }
+      if (fav.isNotEmpty) _tabs.handleFavicon(_tab.id, fav);
+    } catch (e) {
+      logDebug('WebView', '读取站点图标失败: $e');
+    }
+  }
+
+  /// 长按图片 / 视频卡片 / 普通链接（桌面右键）后的操作菜单。
+  ///
+  /// JS 侧按命中元素区分图片 / 视频卡片 / 普通链接，各自给对应动作；
+  /// 纯文本不拦截，交给系统原生的文本选择与复制。
+  /// 用底部抽屉而非浮层菜单：网页是 platform view，浮层压不住；返回
+  /// 手势也交给 Navigator，不用和浏览器的 PopScope 抢。
+  Future<void> _showLinkMenu(String kind, String url) async {
+    // 长按与右键可能同时报到，菜单已弹出时忽略后续请求。
+    if (_menuOpen) return;
+    _menuOpen = true;
+    try {
+      final bool isVideo = kind == 'video';
+      final String? action = await showDrawerSheet<String>(
+        context: context,
+        builder: (BuildContext sheetContext) =>
+            _LinkActionSheet(kind: kind, url: url),
+      );
+      if (action == null || !mounted) return;
+      switch (action) {
+        case 'tab':
+          unawaited(_tabs.openInNewTab(url));
+          break;
+        case 'background':
+          _tabs.openInBackground(url);
+          showAppToast(isVideo ? '已在后台页签打开视频' : '已在后台页签打开');
+          break;
+        case 'copy':
+          await Clipboard.setData(ClipboardData(text: url));
+          if (mounted) showAppToast('链接已复制');
+          break;
+        case 'save':
+          _saveImage(url);
+          break;
+      }
+    } finally {
+      _menuOpen = false;
+    }
+  }
+
+  /// 长按图片选「保存图片」：复用嗅探下载队列，已有条目直接用，
+  /// 没有就先补捕获一条图片（带当前页 Referer / 请求头）。
+  void _saveImage(String url) {
+    // 页面里的图片地址可能是无扩展名的 CDN 地址，显式带上 image MIME 让它入列。
+    MediaItem? item = _sniffer.capture(url: url, mimeType: 'image/*');
+    if (item == null) {
+      for (final MediaItem existing in ref.read(snifferProvider).items) {
+        if (existing.url == url) {
+          item = existing;
+          break;
+        }
+      }
+    }
+    if (item == null) {
+      showAppToast('无法保存该图片');
+      return;
+    }
+    enqueueDownload(context, ref, item);
+  }
+
   /// 页面加载完成后从 DOM 兜底补抓媒体链接。
   ///
   /// 和原生嗅探互补：那条路靠请求真的发出去，懒加载 / WAF 拦截前的大图
@@ -631,6 +898,11 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
       initialUrlRequest: initialUrl == null
           ? null
           : URLRequest(url: WebUri(initialUrl)),
+      // 外层浏览器页面挂着 GestureDetector（收键盘），不加这个 WebView 会在
+      // 手势竞争里吃亏：原生长按选字、拖选会被 Flutter 侧吃掉。
+      gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
+        Factory<EagerGestureRecognizer>(() => EagerGestureRecognizer()),
+      },
       initialSettings: _settings,
       onWebViewCreated: (InAppWebViewController controller) {
         _controller = controller;
@@ -670,6 +942,19 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
           );
         } catch (e) {
           logWarn('WebView', '注册点击通道失败: $e');
+        }
+        try {
+          controller.addJavaScriptHandler(
+            handlerName: 'sb_link_menu',
+            callback: (List<dynamic> args) {
+              final String kind = args.length > 1 ? '${args[0]}' : 'link';
+              final String url = args.length > 1 ? '${args[1]}' : '';
+              if (url.isNotEmpty) unawaited(_showLinkMenu(kind, url));
+              return null;
+            },
+          );
+        } catch (e) {
+          logWarn('WebView', '注册链接菜单通道失败: $e');
         }
         if (_useCdp) {
           // 不 await：挂载失败不应该挡住页面加载，内部已经记了日志。
@@ -721,6 +1006,7 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
         await _tabs.handleLoadStop(_tab.id, url);
         _recordHistory(url);
         unawaited(_installPagePatch(controller));
+        unawaited(_refreshFavicon(controller));
         unawaited(_installMediaGovernor(controller));
         // 懒加载图常在完成回调之后才挂 src，稍等一下再扫 DOM 兜底。
         Timer(const Duration(milliseconds: 800), () {
@@ -839,6 +1125,224 @@ class _WebViewHostState extends ConsumerState<WebViewHost> {
               // 返回一个响应会接管请求，页面就会白屏。
               return null;
             },
+    );
+  }
+}
+
+/// 长按图片 / 视频 / 链接后的底部操作面板。
+///
+/// 沿用稿子抽屉外壳（fill-1 底、顶部圆角 22），动作区按 `.group` 白卡 +
+/// `.row` 布局：36 彩色图标块 + 14px 标题，和设置 / 收藏页一致。
+class _LinkActionSheet extends StatelessWidget {
+  const _LinkActionSheet({required this.kind, required this.url});
+
+  final String kind;
+  final String url;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool isImage = kind == 'image';
+    final bool isVideo = kind == 'video';
+    final String title = isImage ? '图片' : (isVideo ? '视频' : '链接');
+    final List<_LinkAction> actions = isImage
+        ? const <_LinkAction>[
+            _LinkAction('tab', '在新窗口打开图片', 'common/forward', _ActionTone.brand),
+            _LinkAction('save', '保存图片', 'media/download', _ActionTone.success),
+          ]
+        : isVideo
+        ? const <_LinkAction>[
+            _LinkAction('tab', '在新窗口打开视频', 'common/forward', _ActionTone.brand),
+            _LinkAction(
+              'background',
+              '在后台打开视频',
+              'common/tabs',
+              _ActionTone.violet,
+            ),
+          ]
+        : const <_LinkAction>[
+            _LinkAction('tab', '在新标签页里打开', 'common/forward', _ActionTone.brand),
+            _LinkAction(
+              'background',
+              '后台新标签页打开',
+              'common/tabs',
+              _ActionTone.violet,
+            ),
+            _LinkAction('copy', '复制链接', 'common/clipboard', _ActionTone.info),
+          ];
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // 稿子 .grabber：44×4 圆角条，与页签 / 资源面板一致
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 10),
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: isDark ? scheme.outlineVariant : AppColors.borderStrong,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 6,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? scheme.onSurface : AppColors.text1,
+                  ),
+                ),
+                Text(
+                  url,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: isDark ? scheme.onSurfaceVariant : AppColors.text3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: isDark ? scheme.surfaceContainerHighest : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? scheme.outlineVariant : AppColors.border,
+                ),
+                boxShadow: isDark
+                    ? null
+                    : const <BoxShadow>[
+                        // 稿子 --shadow-1: 0 1px 4px rgba(31,35,58,.06)
+                        BoxShadow(
+                          color: Color(0x0F1F233A),
+                          offset: Offset(0, 1),
+                          blurRadius: 4,
+                        ),
+                      ],
+              ),
+              child: Column(
+                children: <Widget>[
+                  for (final (int i, _LinkAction action)
+                      in actions.indexed) ...<Widget>[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        color: isDark
+                            ? scheme.outlineVariant
+                            : AppColors.border,
+                      ),
+                    _LinkActionRow(
+                      action: action,
+                      onTap: () => Navigator.of(context).pop(action.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 动作项配色，对应稿子 `.ri` 的 purple / violet / green / blue。
+enum _ActionTone { brand, violet, success, info }
+
+class _LinkAction {
+  const _LinkAction(this.id, this.label, this.icon, this.tone);
+
+  final String id;
+  final String label;
+  final String icon;
+  final _ActionTone tone;
+}
+
+class _LinkActionRow extends StatelessWidget {
+  const _LinkActionRow({required this.action, required this.onTap});
+
+  final _LinkAction action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final (Color bg, Color fg) = switch (action.tone) {
+      _ActionTone.brand =>
+        isDark
+            ? (scheme.primaryContainer, scheme.primary)
+            : (AppColors.brand1, AppColors.brand5),
+      _ActionTone.violet =>
+        isDark
+            ? (scheme.secondaryContainer, scheme.secondary)
+            : (AppColors.accent1, const Color(0xFF9A16D8)),
+      _ActionTone.success =>
+        isDark
+            ? (const Color(0xFF173A2D), AppColors.darkSuccess)
+            : (AppColors.successBg, AppColors.success),
+      _ActionTone.info =>
+        isDark
+            ? (const Color(0xFF222A44), AppColors.darkInfo)
+            : (AppColors.infoBg, AppColors.info),
+    };
+    return PressableScale(
+      scale: 0.985,
+      onTap: onTap,
+      pressedColor: isDark ? scheme.surfaceContainerHigh : AppColors.fill1,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          spacing: 12,
+          children: <Widget>[
+            // 稿子 .row .ri：36×36 圆角 12 图标块，1px 同色系描边
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: isDark
+                      ? scheme.outlineVariant
+                      : fg.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Center(
+                child: DesignIcon(action.icon, size: 18, color: fg),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                action.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? scheme.onSurface : AppColors.text1,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
