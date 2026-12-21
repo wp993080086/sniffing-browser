@@ -11,13 +11,19 @@
 .toolbar { background:var(--white); border-bottom:1px solid var(--border); flex-shrink:0; padding:var(--sp-1) var(--sp-4) var(--sp-2); z-index:3; position:relative; }
 .tb-row { display:flex; align-items:center; gap:var(--sp-1); }
 .tb-btn {
-  width:36px; height:36px; border:none; background:transparent; color:var(--text-2); cursor:pointer;
+  position:relative; width:36px; height:36px; border:none; background:transparent; color:var(--text-2); cursor:pointer;
   border-radius:var(--radius-md); display:flex; align-items:center; justify-content:center; flex-shrink:0;
   transition:transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
 }
 .tb-btn svg { width:20px; height:20px; }
 .tb-btn:active { transform:scale(.88); background:var(--fill-2); }
 .tb-btn.hl { color:var(--brand-6); }
+/* 角标：右上角，与实现 _BarButton 一致（页签数 / 进行中下载数） */
+.tb-badge {
+  position:absolute; top:3px; right:0; min-width:15px; padding:0 4px;
+  border-radius:8px; background:var(--brand-5); color:var(--text-4);
+  font-size:9px; line-height:1.5; font-weight:600; text-align:center;
+}
 .url-pill {
   flex:1; min-width:0; height:40px; border-radius:var(--radius-full); background:var(--fill-2);
   display:flex; align-items:center; gap:8px; padding:0 14px; cursor:text;
@@ -145,7 +151,7 @@
           <!-- 盾牌现在是脚本跳转隔离开关，不再是隐私保护；位置与实现一致：第二行最左 -->
           <button class="tb-btn hl" aria-label="脚本跳转在后台页签打开（点击关闭）"><svg><use href="#i-shield-fill"/></svg></button>
           <div style="flex:1"></div>
-          <button class="tb-btn" aria-label="页签"><svg><use href="#i-tabs"/></svg></button>
+          <button class="tb-btn" aria-label="页签（2 个）"><svg><use href="#i-tabs"/></svg><span class="tb-badge">2</span></button>
           <button class="tb-btn tb-dl" aria-label="下载"><svg><use href="#i-download"/></svg></button>
           <button class="tb-btn" aria-label="设置"><svg><use href="#i-settings"/></svg></button>
         </div>

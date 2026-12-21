@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>移动端 · 长按操作面板</title>
+<link rel="stylesheet" href="base.css">
+<style>
+/* 页面专属：长按图片 / 视频 / 链接后的底部操作面板（实现 _LinkActionSheet） */
+.web-demo { position:absolute; top:44px; left:0; right:0; bottom:0; background:var(--white); }
+/* 状态栏浮于遮罩之上 */
+.statusbar { position:relative; z-index:6; }
+.drawer-mask { position:absolute; inset:0; background:rgba(23,24,43,.45); z-index:4; }
+.sheet {
+  position:absolute; left:0; right:0; bottom:0; z-index:5;
+  background:var(--fill-1); border-radius:22px 22px 0 0;
+  box-shadow:var(--shadow-drawer);
+  display:flex; flex-direction:column;
+  animation:up var(--dur-slow) var(--ease) backwards;
+}
+@keyframes up { from { transform:translateY(40px); opacity:.4; } to { transform:translateY(0); opacity:1; } }
+.grabber { width:44px; height:4px; border-radius:2px; background:var(--border-strong); margin:10px auto 0; }
+.sheet-head { padding:14px 20px 12px; display:flex; flex-direction:column; gap:6px; }
+.sheet-head h2 { font-size:16px; font-weight:600; color:var(--text-1); }
+.sheet-head .url {
+  font-size:12px; line-height:1.5; color:var(--text-3);
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; word-break:break-all;
+}
+/* 动作区：.group 白卡 + .row（36 彩色图标块 + 14px 标题），与设置 / 收藏页一致 */
+.sheet-actions { padding:0 16px 24px; }
+.sheet-actions .row { padding:12px 14px; }
+</style>
+  <script src="embed.js"></script>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="i-signal" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="14" width="3" height="7" rx="1"/><rect x="8.5" y="11" width="3" height="10" rx="1"/><rect x="14" y="8" width="3" height="13" rx="1"/><rect x="19.5" y="4" width="3" height="17" rx="1" opacity=".4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5a12.5 12.5 0 0 1 16 0"/><path d="M7 13a8.5 8.5 0 0 1 10 0"/><path d="M10 16.5a4.5 4.5 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-battery" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="8" width="17" height="8" rx="2"/><path d="M22 11v2"/><rect x="4.5" y="10" width="10" height="4" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M16.5 3.5H6A2.5 2.5 0 0 0 3.5 6v10.5"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M8 4.5H6a2 2 0 0 0-2 2V20a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6.5a2 2 0 0 0-2-2h-2"/></symbol>
+</defs></svg>
+
+<div class="page-title"><b>长按操作面板</b></div>
+
+<div class="frames">
+  <!-- 场景 1：长按图片 -->
+  <div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+      <div class="web-demo"></div>
+      <div class="drawer-mask"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <h2>图片</h2>
+          <div class="url">https://img.example.com/uploads/2026/12/photo-2048.jpg</div>
+        </div>
+        <div class="sheet-actions">
+          <div class="group">
+            <div class="row">
+              <div class="ri purple"><svg><use href="#i-forward"/></svg></div>
+              <div class="row-main"><div class="row-title">在新窗口打开图片</div></div>
+            </div>
+            <div class="row">
+              <div class="ri green"><svg><use href="#i-download"/></svg></div>
+              <div class="row-main"><div class="row-title">保存图片</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 场景 2：长按视频卡片 -->
+  <div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+      <div class="web-demo"></div>
+      <div class="drawer-mask"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <h2>视频</h2>
+          <div class="url">https://m.acfun.cn/v/?ac=12345678</div>
+        </div>
+        <div class="sheet-actions">
+          <div class="group">
+            <div class="row">
+              <div class="ri purple"><svg><use href="#i-forward"/></svg></div>
+              <div class="row-main"><div class="row-title">在新窗口打开视频</div></div>
+            </div>
+            <div class="row">
+              <div class="ri violet"><svg><use href="#i-tabs"/></svg></div>
+              <div class="row-main"><div class="row-title">在后台打开视频</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <!-- 场景 3：长按网页链接 -->
+  <div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <div class="sb-icons"><svg><use href="#i-signal"/></svg><svg><use href="#i-wifi"/></svg><svg><use href="#i-battery"/></svg></div>
+      </div>
+      <div class="web-demo"></div>
+      <div class="drawer-mask"></div>
+      <div class="sheet">
+        <div class="grabber"></div>
+        <div class="sheet-head">
+          <h2>链接</h2>
+          <div class="url">https://www.example.com/article/123</div>
+        </div>
+        <div class="sheet-actions">
+          <div class="group">
+            <div class="row">
+              <div class="ri purple"><svg><use href="#i-forward"/></svg></div>
+              <div class="row-main"><div class="row-title">在新标签页里打开</div></div>
+            </div>
+            <div class="row">
+              <div class="ri violet"><svg><use href="#i-tabs"/></svg></div>
+              <div class="row-main"><div class="row-title">后台新标签页打开</div></div>
+            </div>
+            <div class="row">
+              <div class="ri blue"><svg><use href="#i-clipboard"/></svg></div>
+              <div class="row-main"><div class="row-title">复制链接</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
